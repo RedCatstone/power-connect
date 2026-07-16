@@ -1,0 +1,49 @@
+:root {
+  --ink: #12314e;       /* app background — blueprint navy */
+  --ink-soft: #1b4066;  /* panels / cards */
+  --line: #3a6088;      /* borders, grid lines */
+  --paper: #f2ecdd;     /* primary text — warm off-white */
+  --paper-dim: #9fb6cc; /* secondary text */
+  --copper: #e2984d;    /* accent — links, focus, active states */
+  --copper-ink: #12314e;/* text on top of --copper */
+  --success: #6fbf8b;   /* scored / connected */
+  --danger: #e2645a;    /* burned / destroyed / penalty */
+  --radius: 8px;
+}
+
+body {
+  background: var(--ink);
+  color: var(--paper);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+  margin: 0;
+  min-height: 100%;
+}
+
+a { color: var(--copper); }
+h1, h2, h3 { text-align: center; }
+
+button {
+  font: inherit;
+  background: var(--paper);
+  border: 1px solid black;
+  padding: 0em 1em;
+  margin: 3px;
+  cursor: pointer;
+}
+button:hover { background: var(--copper); }
+button:active { background: var(--danger); }
+button:focus-visible {
+  outline: 2px solid var(--copper);
+  outline-offset: 1px;
+}
+
+.surface {
+  background: var(--ink-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.text-dim { color: var(--paper-dim); }
+.text-success { color: var(--success); }
+.text-danger { color: var(--danger); }
