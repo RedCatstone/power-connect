@@ -6,6 +6,7 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div class="cell"
+    class:empty={val === 'empty'}
     class:house={val === 'house'}
     class:tower={val === 'tower'}
     {onclick}
@@ -24,4 +25,6 @@
     .tower {
         background: var(--copper);
     }
+
+    .empty, .tower { cursor: pointer }
 </style>

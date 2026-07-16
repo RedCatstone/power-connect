@@ -5,6 +5,7 @@
   --paper: #f2ecdd;     /* primary text — warm off-white */
   --paper-dim: #9fb6cc; /* secondary text */
   --copper: #e2984d;    /* accent — links, focus, active states */
+  --copper-darker: #b87333;
   --copper-ink: #12314e;/* text on top of --copper */
   --success: #6fbf8b;   /* scored / connected */
   --danger: #e2645a;    /* burned / destroyed / penalty */

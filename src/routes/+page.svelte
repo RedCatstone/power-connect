@@ -4,11 +4,13 @@
     const cols = 10;
     const rows = 7;
     const towerAmount = 5;
+    const towerRadius = 2;
+    const towerShape = 0.5;
 </script>
 
 <div class="page">
     <h1>power.connect</h1>
-    <Board {cols} {rows} {towerAmount}/>
+    <Board {cols} {rows} {towerAmount} {towerRadius} {towerShape}/>
     <div>
         <button>Does something (probably)</button>
     </div>
