@@ -1,15 +1,47 @@
 <script lang="ts">
-    const cols = 10;
-    const rows = 7;
+    import Boardcell, { type Cell } from "./Boardcell.svelte";
+    /* eslint-disable svelte/require-each-key */
+
+    const { cols, rows, towerAmount }: { cols: number, rows: number, towerAmount: number } = $props();
+
+    let grid: Cell[][] = $state([]);
+    generateGrid();
+
+    const placedTowers: [number, number][] = $state([]);
+
+    function generateGrid() {
+        grid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => 'empty'));
+        for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+                if (Math.random() > 0.8) grid[y][x] = 'house';
+            }
+        }
+    }
+
+    function toggleTower(y: number, x: number) {
+        if (grid[y][x] === 'empty' && placedTowers.length < towerAmount) {
+            grid[y][x] = 'tower';
+            placedTowers.push([y, x]);
+        }
+        else if (grid[y][x] === 'tower') {
+            grid[y][x] = 'empty';
+            const removeIdx = placedTowers.findIndex(([placedY, placedX]) => placedY === y && placedX === x);
+            placedTowers.splice(removeIdx, 1);
+        }
+    }
 </script>
 
 <div class="frame">
     <div class="grid" style="--cols:{cols}; --rows:{rows}">
-        {#each { length: rows }, y}
-            {#each { length: cols }, x}
-                <div class="cell">{y} {x}</div>
+        {#each grid as row, y}
+            {#each row as cell, x}
+                <Boardcell val={cell} onclick={() => toggleTower(y, x)} />
             {/each}
         {/each}
+    </div>
+    <div class="below-grid">
+        <span>{placedTowers.length}/{towerAmount} Towers</span>
+        <span>50 Score</span>
     </div>
 </div>
 
@@ -17,9 +49,6 @@
 <style>
     .frame {
         container-type: size;
-        min-height: 0;
-        min-width: 0;
-        display: flex;
         margin: 5%;
     }
 
@@ -33,8 +62,8 @@
         margin: auto;
     }
 
-    .cell {
-        outline: 1px solid var(--paper);
-        margin: 0.5px; /* so the outline is 1px thick everywhere */
+    .below-grid {
+        display: flex;
+        justify-content: space-between;
     }
 </style>

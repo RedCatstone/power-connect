@@ -1,11 +1,17 @@
 <script>
     import Board from "$lib/components/Board.svelte";
+
+    const cols = 10;
+    const rows = 7;
+    const towerAmount = 5;
 </script>
 
 <div class="page">
     <h1>power.connect</h1>
-    <Board />
-    <button>Does something (probably)</button>
+    <Board {cols} {rows} {towerAmount}/>
+    <div>
+        <button>Does something (probably)</button>
+    </div>
 </div>
 
 <style>
