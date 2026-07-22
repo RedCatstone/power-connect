@@ -5,19 +5,20 @@
     const { cols, rows, towerAmount, towerRadius, towerShape }:
         { cols: number, rows: number, towerAmount: number, towerRadius: number, towerShape: number } = $props();
 
-    let grid: Cell[][] = $state([]);
-    generateGrid();
-
     type GridCoord = [number, number];
+
+    let grid = $state(generateGrid());
+    const score = $derived(calculateScore());
 
     let hoveredCell: GridCoord | null = $state(null);
     const placedTowers: GridCoord[] = $state([]);
 
-    const towerRangeCells = $derived(getTowerRangeCells(towerRadius, towerShape));
-    const towerRangeSvg = $derived(getTowerAoESvg(towerRangeCells));
+    const towerRangeCells = $derived(getTowerRangeCells());
+    const towerRangeSvg = $derived(getTowerAoESvg());
 
-    function generateGrid() {
-        grid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ typ: 'empty' })));
+
+    function generateGrid(): Cell[][] {
+        let grid: Cell[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ typ: 'empty' })));
 
         // place random houses
         const threashold = (Math.random() / 2) + 0.5;
@@ -26,6 +27,7 @@
                 if (Math.random() > threashold) grid[y][x] = { typ: 'house', towers: 0, destroyed: false };
             }
         }
+        return grid
     }
 
     function toggleTower(y: number, x: number) {
@@ -54,8 +56,7 @@
     }
 
 
-
-    function isInTowerRange(dy: number, dx: number, towerRadius: number, towerShape: number): boolean {
+    function isInTowerRange(dy: number, dx: number): boolean {
         const absY = Math.abs(dy);
         const absX = Math.abs(dx);
 
@@ -70,13 +71,13 @@
         }
     }
 
-    function getTowerRangeCells(towerRadius: number, towerShape: number): GridCoord[] {
+    function getTowerRangeCells(): GridCoord[] {
         const cells: GridCoord[] = [];
 
         // Loop through the bounding box of the max possible radius
         for (let dy = -towerRadius; dy <= towerRadius; dy++) {
             for (let dx = -towerRadius; dx <= towerRadius; dx++) {
-                if (isInTowerRange(dy, dx, towerRadius, towerShape)) {
+                if (isInTowerRange(dy, dx)) {
                     cells.push([dy, dx]);
                 }
             }
@@ -84,7 +85,23 @@
         return cells;
     }
 
-    function getTowerAoESvg(towerRangeCells: GridCoord[]): string {
+    function calculateScore(): number {
+        const houseScore = 5;
+
+        let score = 0;
+        for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+                let cell = grid[y][x];
+                if (cell.typ === 'house') {
+                    if (cell.towers === 1) score += houseScore;
+                    if (cell.towers > 1) score -= houseScore;
+                }
+            }
+        }
+        return score;
+    }
+
+    function getTowerAoESvg(): string {
         const key = (x: GridCoord) => x.join(',');
         const cellSet = new Set(towerRangeCells.map(x => key(x)));
         const edges: [GridCoord, GridCoord][] = [];
@@ -186,7 +203,7 @@
     </div>
     <div class="below-grid">
         <span>{placedTowers.length}/{towerAmount} Towers</span>
-        <span>50 Score</span>
+        <span>{score} Score</span>
     </div>
 </div>
 
