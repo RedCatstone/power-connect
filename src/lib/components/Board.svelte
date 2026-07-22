@@ -223,7 +223,7 @@
     }
 
     .copper-line {
-        stroke: var(--copper-darker);
+        stroke: var(--energy-darker);
         stroke-width: 0.15;
         stroke-linejoin: round;
         stroke-linecap: round;
