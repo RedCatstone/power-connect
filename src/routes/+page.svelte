@@ -6,13 +6,16 @@
     const towerAmount = 5;
     const towerRadius = 2;
     const towerShape = 0.5;
+    let boardId = $state(0);
 </script>
 
 <div class="page">
     <h1>power.connect</h1>
-    <Board {cols} {rows} {towerAmount} {towerRadius} {towerShape}/>
+    {#key boardId}
+        <Board {cols} {rows} {towerAmount} {towerRadius} {towerShape}/>
+    {/key}
     <div>
-        <button>Does something (probably)</button>
+        <button onclick={() => boardId += 1}>New Grid</button>
     </div>
 </div>
 
