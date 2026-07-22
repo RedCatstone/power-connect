@@ -1,15 +1,18 @@
 <script lang="ts">
-    export type Cell = 'empty' | 'house' | 'tower';
+    export type Cell = { typ: 'empty' } | { typ: 'house', towers: number, destroyed: boolean } | { typ: 'tower' };
 
-    const { val, onclick }: { val: Cell, onclick: () => void } = $props();
+    const { val, onclick, onmouseenter, onmouseleave }:
+        { val: Cell, onclick: () => void, onmouseenter: () => void, onmouseleave: () => void } = $props();
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div class="cell"
-    class:empty={val === 'empty'}
-    class:house={val === 'house'}
-    class:tower={val === 'tower'}
+    class:empty={val.typ === 'empty'}
+    class:tower={val.typ === 'tower'}
+    class:house={val.typ === 'house'}
     {onclick}
+    {onmouseenter}
+    {onmouseleave}
     role="button"
     tabindex="0">
 </div>

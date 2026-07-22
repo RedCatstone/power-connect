@@ -1,8 +1,8 @@
 <script>
     import Board from "$lib/components/Board.svelte";
 
-    const cols = 10;
-    const rows = 7;
+    const cols = 14;
+    const rows = 10;
     const towerAmount = 5;
     const towerRadius = 2;
     const towerShape = 0.5;

@@ -8,37 +8,48 @@
     let grid: Cell[][] = $state([]);
     generateGrid();
 
-    const placedTowers: [number, number][] = $state([]);
+    type GridCoord = [number, number];
 
-    // the copper line going from tower1 -> tower2 -> ... -> tower5
-    const linePoints = $derived(
-        placedTowers.map(([y, x]) => `${x + 0.5},${y + 0.5}`).join(' ')
-    );
+    let hoveredCell: GridCoord | null = $state(null);
+    const placedTowers: GridCoord[] = $state([]);
 
     const towerRangeCells = $derived(getTowerRangeCells(towerRadius, towerShape));
     const towerRangeSvg = $derived(getTowerAoESvg(towerRangeCells));
 
     function generateGrid() {
-        grid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => 'empty'));
+        grid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ typ: 'empty' })));
 
         // place random houses
         const threashold = (Math.random() / 2) + 0.5;
         for (let y = 0; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
-                if (Math.random() > threashold) grid[y][x] = 'house';
+                if (Math.random() > threashold) grid[y][x] = { typ: 'house', towers: 0, destroyed: false };
             }
         }
     }
 
     function toggleTower(y: number, x: number) {
-        if (grid[y][x] === 'empty' && placedTowers.length < towerAmount) {
-            grid[y][x] = 'tower';
+        let diff;
+        if (grid[y][x].typ === 'empty') {
+            if (placedTowers.length >= towerAmount) return;
+            grid[y][x] = { typ: 'tower' };
             placedTowers.push([y, x]);
+            diff = 1;
         }
-        else if (grid[y][x] === 'tower') {
-            grid[y][x] = 'empty';
-            const removeIdx = placedTowers.findIndex(([placedY, placedX]) => placedY === y && placedX === x);
+        else if (grid[y][x].typ === 'tower') {
+            grid[y][x] = { typ: 'empty' };
+            const removeIdx = placedTowers.findIndex(([py, px]) => py === y && px === x);
             placedTowers.splice(removeIdx, 1);
+            diff = -1;
+        }
+        else return;
+
+        for (const [dy, dx] of towerRangeCells) {
+            const hy = y + dy;
+            const hx = x + dx;
+            if (grid[hy]?.[hx]?.typ === 'house') {
+                grid[hy][hx].towers += diff;
+            }
         }
     }
 
@@ -59,8 +70,8 @@
         }
     }
 
-    function getTowerRangeCells(towerRadius: number, towerShape: number): [number, number][] {
-        const cells: [number, number][] = [];
+    function getTowerRangeCells(towerRadius: number, towerShape: number): GridCoord[] {
+        const cells: GridCoord[] = [];
 
         // Loop through the bounding box of the max possible radius
         for (let dy = -towerRadius; dy <= towerRadius; dy++) {
@@ -73,10 +84,10 @@
         return cells;
     }
 
-    function getTowerAoESvg(towerRangeCells: [number, number][]): string {
-        const key = (x: [number, number]) => x.join(',');
+    function getTowerAoESvg(towerRangeCells: GridCoord[]): string {
+        const key = (x: GridCoord) => x.join(',');
         const cellSet = new Set(towerRangeCells.map(x => key(x)));
-        const edges: [[number, number], [number, number]][] = [];
+        const edges: [GridCoord, GridCoord][] = [];
 
         for (const [dy, dx] of towerRangeCells) {
             if (!cellSet.has(`${dy - 1},${dx}`)) edges.push([[dy, dx], [dy, dx + 1]]);         // top
@@ -86,20 +97,49 @@
         }
 
         // eslint-disable-next-line svelte/prefer-svelte-reactivity
-        const nextByStart = new Map<string, [[number, number], [number, number]]>();
+        const nextByStart = new Map<string, [GridCoord, GridCoord]>();
         for (const e of edges) nextByStart.set(key(e[0]), e);
 
         // eslint-disable-next-line svelte/prefer-svelte-reactivity
         const visited = new Set<string>();
         let d = "";
+
+        // --- THE MAGIC INSET FUNCTION ---
+        // This calculates a corner pushed slightly into the inside of the shape
+        const getInsetPoint = (pt: GridCoord) => {
+            const [y, x] = pt;
+
+            // Check the 4 cells surrounding this specific vertex
+            const TL = cellSet.has(`${y - 1},${x - 1}`);
+            const TR = cellSet.has(`${y - 1},${x}`);
+            const BL = cellSet.has(`${y},${x - 1}`);
+            const BR = cellSet.has(`${y},${x}`);
+
+            let vecY = 0, vecX = 0;
+            // Pull the vertex towards the cells that are INSIDE the AoE
+            if (TL) { vecY -= 1; vecX -= 1; }
+            if (TR) { vecY -= 1; vecX += 1; }
+            if (BL) { vecY += 1; vecX -= 1; }
+            if (BR) { vecY += 1; vecX += 1; }
+
+            // Normalize so straight lines stay perfectly straight
+            vecY = Math.sign(vecY);
+            vecX = Math.sign(vecX);
+
+            const towerInset = 0.02;
+            return `${x + vecX * towerInset} ${y + vecY * towerInset}`;
+        };
+
         for (const e of edges) {
             if (visited.has(key(e[0]))) continue;
             const loopStart = e[0];
             let cur = e;
-            d += `M ${loopStart[0]} ${loopStart[1]} `;
+
+            // Apply the inset to every point we draw
+            d += `M ${getInsetPoint(loopStart)} `;
             while (true) {
                 visited.add(key(cur[0]));
-                d += `L ${cur[1][0]} ${cur[1][1]} `;
+                d += `L ${getInsetPoint(cur[1])} `;
                 if (key(cur[1]) === key(loopStart)) break;
                 const next = nextByStart.get(key(cur[1]));
                 if (!next) break;
@@ -117,34 +157,29 @@
     <div class="grid" style="--cols:{cols}; --rows:{rows}">
         {#each grid as row, y}
             {#each row as cellVal, x}
-                <Boardcell val={cellVal} onclick={() => toggleTower(y, x)} />
+                <Boardcell
+                    val={cellVal}
+                    onclick={() => toggleTower(y, x)}
+                    onmouseenter={() => hoveredCell = [y, x]}
+                    onmouseleave={() => hoveredCell = null}
+                />
             {/each}
         {/each}
 
-
-        <!-- svg overlay layer -->
-        <!-- viewBox perfectly matches the grid columns and rows so 1 unit = 1 cell -->
-        <svg class="overlay" viewBox="0 0 {cols} {rows}">
-
+        <svg class="overlay" viewBox="0 0 {cols} {rows}"> <!-- 1 unit = 1 cell -->
             <!-- Area of Effects -->
             {#each placedTowers as [ty, tx]}
-                <g transform="translate({tx}, {ty})">
-                    <path d={towerRangeSvg} class="tower-range" />
-                </g>
+                {#if hoveredCell?.[0] === ty && hoveredCell?.[1] === tx}
+                    <g transform="translate({tx}, {ty})">
+                        <path d={towerRangeSvg} class="tower-range" />
+                    </g>
+                {/if}
             {/each}
 
             <!-- Copper Line -->
             {#if placedTowers.length}
-                <!-- path tower1 -> tower2 -> ... -> tower5 -->
-                <polyline points={linePoints} fill="none" class="copper-line" />
-
-                <!-- tower5 -> tower1 -->
-                <line
-                    y1={placedTowers[placedTowers.length - 1][0] + 0.5}
-                    x1={placedTowers[placedTowers.length - 1][1] + 0.5}
-                    y2={placedTowers[0][0] + 0.5}
-                    x2={placedTowers[0][1] + 0.5}
-                    class="copper-line next"
+                <polygon fill="none" class="copper-line"
+                    points={placedTowers.map(([y, x]) => `${x + 0.5},${y + 0.5}`).join(' ')}
                 />
             {/if}
         </svg>
@@ -180,9 +215,9 @@
     }
 
     .tower-range {
-        stroke-width: 0.1;
         stroke: var(--success);
-        fill: rgb(from var(--success) r g b / 0.5);
+        stroke-width: 0.04;
+        fill: rgb(from var(--success) r g b / 0.2);
         stroke-linejoin: round;
         stroke-linecap: round;
     }
