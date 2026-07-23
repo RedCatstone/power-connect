@@ -1,9 +1,10 @@
 <script lang="ts">
+    import { SvelteMap, SvelteSet } from "svelte/reactivity";
     import Boardcell, { type Cell } from "./Boardcell.svelte";
     /* eslint-disable svelte/require-each-key */
 
-    const { cols, rows, towerAmount, towerRadius, towerShape }:
-        { cols: number, rows: number, towerAmount: number, towerRadius: number, towerShape: number } = $props();
+    const { cols, rows, towerAmount, towerRadius, towerShape, edgeLoop, }:
+        { cols: number, rows: number, towerAmount: number, towerRadius: number, towerShape: number, edgeLoop: boolean } = $props();
 
     type GridCoord = [number, number];
 
@@ -13,6 +14,7 @@
     let hoveredCell: GridCoord | null = $state(null);
     const placedTowers: GridCoord[] = $state([]);
 
+    const towerEdges = $derived(getTowerEdges());
     const towerRangeCells = $derived(getTowerRangeCells());
     const towerRangeSvg = $derived(getTowerAoESvg());
 
@@ -21,7 +23,7 @@
         let grid: Cell[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ typ: 'empty' })));
 
         // place random houses
-        const threashold = (Math.random() / 2) + 0.5;
+        const threashold = (Math.random() / 2) + 0.6;
         for (let y = 0; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
                 if (Math.random() > threashold) grid[y][x] = { typ: 'house', towers: 0, destroyed: false };
@@ -57,18 +59,16 @@
 
 
     function isInTowerRange(dy: number, dx: number): boolean {
-        const absY = Math.abs(dy);
-        const absX = Math.abs(dx);
+        // equation is |y/s|^(p / (1 - p))  +  |x/s|^(p / (1 - p))  <=  1
+        // where s is scale and p is shape [0, 1]
+        dy = Math.abs(dy);
+        dx = Math.abs(dx);
+        const exponent = towerShape / (1 - towerShape);
 
-        if (towerShape > 0.5) {
-            // Interpolates Diamond (0.5) to Square (1.0)
-            const t = (towerShape - 0.5) * 2;
-            return (absY + absX) - t * Math.min(absY, absX) <= towerRadius + 0.01;
-        } else {
-            // Interpolates Cross (0.0) to Diamond (0.5)
-            const t = towerShape * 2;
-            return (absY + absX) <= towerRadius && Math.min(absY, absX) <= t * towerRadius + 0.01;
-        }
+        if (exponent === Infinity && dy <= towerRadius && dx <= towerRadius) return true
+
+        return (dy / towerRadius)**exponent
+             + (dx / towerRadius)**exponent <= 1.1
     }
 
     function getTowerRangeCells(): GridCoord[] {
@@ -85,8 +85,48 @@
         return cells;
     }
 
+    function getTowerEdges(): {y1: number, x1: number, y2: number, x2: number}[] {
+        if (edgeLoop) return placedTowers.map(([y1, x1], i) => {
+            const [y2, x2] = placedTowers[(i + 1) % placedTowers.length];
+            return { y1, y2, x1, x2 }
+        });
+
+        const connected = new SvelteSet([0]);
+        const edges = [];
+
+        // Prim's MST (minimum spanning tree) algorithm
+        // loop until all towers are connected to the network
+        while (connected.size < placedTowers.length) {
+            let minDistance = Infinity;
+            let bestEdge = null;
+            let nextNode = -1;
+
+            for (const u of connected) {
+                for (let v = 0; v < placedTowers.length; v++) {
+                    if (!connected.has(v)) {
+                        const edge = {
+                            y1: placedTowers[u][0], x1: placedTowers[u][1],
+                            y2: placedTowers[v][0], x2: placedTowers[v][1]
+                        };
+                        const dist = Math.sqrt((edge.y1 - edge.y2)**2 + (edge.x1 - edge.x2)**2);
+                        if (dist < minDistance) {
+                            minDistance = dist;
+                            bestEdge = edge;
+                            nextNode = v;
+                        }
+                    }
+                }
+            }
+            if (bestEdge) {
+                edges.push(bestEdge);
+                connected.add(nextNode);
+            }
+        }
+        return edges;
+    }
+
     function calculateScore(): number {
-        const houseScore = 5;
+        const houseScore = 3;
 
         let score = 0;
         for (let y = 0; y < rows; y++) {
@@ -101,10 +141,12 @@
         return score;
     }
 
+
+
     function getTowerAoESvg(): string {
-        const key = (x: GridCoord) => x.join(',');
+        const key = (x: [number, number]) => x.join(',');
         const cellSet = new Set(towerRangeCells.map(x => key(x)));
-        const edges: [GridCoord, GridCoord][] = [];
+        const edges: [[number, number], [number, number]][] = [];
 
         for (const [dy, dx] of towerRangeCells) {
             if (!cellSet.has(`${dy - 1},${dx}`)) edges.push([[dy, dx], [dy, dx + 1]]);         // top
@@ -113,50 +155,19 @@
             if (!cellSet.has(`${dy},${dx - 1}`)) edges.push([[dy + 1, dx], [dy, dx]]);         // left
         }
 
-        // eslint-disable-next-line svelte/prefer-svelte-reactivity
-        const nextByStart = new Map<string, [GridCoord, GridCoord]>();
+        const nextByStart = new SvelteMap<string, [[number, number], [number, number]]>();
         for (const e of edges) nextByStart.set(key(e[0]), e);
 
-        // eslint-disable-next-line svelte/prefer-svelte-reactivity
-        const visited = new Set<string>();
+        const visited = new SvelteSet<string>();
         let d = "";
-
-        // --- THE MAGIC INSET FUNCTION ---
-        // This calculates a corner pushed slightly into the inside of the shape
-        const getInsetPoint = (pt: GridCoord) => {
-            const [y, x] = pt;
-
-            // Check the 4 cells surrounding this specific vertex
-            const TL = cellSet.has(`${y - 1},${x - 1}`);
-            const TR = cellSet.has(`${y - 1},${x}`);
-            const BL = cellSet.has(`${y},${x - 1}`);
-            const BR = cellSet.has(`${y},${x}`);
-
-            let vecY = 0, vecX = 0;
-            // Pull the vertex towards the cells that are INSIDE the AoE
-            if (TL) { vecY -= 1; vecX -= 1; }
-            if (TR) { vecY -= 1; vecX += 1; }
-            if (BL) { vecY += 1; vecX -= 1; }
-            if (BR) { vecY += 1; vecX += 1; }
-
-            // Normalize so straight lines stay perfectly straight
-            vecY = Math.sign(vecY);
-            vecX = Math.sign(vecX);
-
-            const towerInset = 0.02;
-            return `${x + vecX * towerInset} ${y + vecY * towerInset}`;
-        };
-
         for (const e of edges) {
             if (visited.has(key(e[0]))) continue;
             const loopStart = e[0];
             let cur = e;
-
-            // Apply the inset to every point we draw
-            d += `M ${getInsetPoint(loopStart)} `;
+            d += `M ${loopStart[0]} ${loopStart[1]} `;
             while (true) {
                 visited.add(key(cur[0]));
-                d += `L ${getInsetPoint(cur[1])} `;
+                d += `L ${cur[1][0]} ${cur[1][1]} `;
                 if (key(cur[1]) === key(loopStart)) break;
                 const next = nextByStart.get(key(cur[1]));
                 if (!next) break;
@@ -194,11 +205,11 @@
             {/each}
 
             <!-- Copper Line -->
-            {#if placedTowers.length}
-                <polygon fill="none" class="copper-line"
-                    points={placedTowers.map(([y, x]) => `${x + 0.5},${y + 0.5}`).join(' ')}
-                />
-            {/if}
+            {#each towerEdges as edge}
+                <g transform="translate(0.5, 0.5)">
+                    <line class="copper-line" x1={edge.x1} x2={edge.x2} y1={edge.y1} y2={edge.y2} />
+                </g>
+            {/each}
         </svg>
     </div>
     <div class="below-grid">
@@ -233,7 +244,7 @@
 
     .tower-range {
         stroke: var(--success);
-        stroke-width: 0.04;
+        stroke-width: 0.05;
         fill: rgb(from var(--success) r g b / 0.2);
         stroke-linejoin: round;
         stroke-linecap: round;
