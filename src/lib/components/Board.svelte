@@ -9,24 +9,23 @@
     type GridCoord = [number, number];
 
     let grid = $state(generateGrid());
-    const score = $derived(calculateScore());
-
     let hoveredCell: GridCoord | null = $state(null);
     const placedTowers: GridCoord[] = $state([]);
 
+    const score = $derived(calculateScore());
     const towerEdges = $derived(getTowerEdges());
     const towerRangeCells = $derived(getTowerRangeCells());
-    const towerRangeSvg = $derived(getTowerAoESvg());
+    const towerRangeSvg = $derived(getTowerRangeSvg());
 
 
     function generateGrid(): Cell[][] {
-        let grid: Cell[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ typ: 'empty' })));
+        let grid: Cell[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ typ: 'empty', energy: 0 })));
 
         // place random houses
         const threashold = (Math.random() / 2) + 0.6;
         for (let y = 0; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
-                if (Math.random() > threashold) grid[y][x] = { typ: 'house', towers: 0, destroyed: false };
+                if (Math.random() > threashold) grid[y][x].typ = 'house';
             }
         }
         return grid
@@ -36,12 +35,12 @@
         let diff;
         if (grid[y][x].typ === 'empty') {
             if (placedTowers.length >= towerAmount) return;
-            grid[y][x] = { typ: 'tower' };
+            grid[y][x].typ = 'tower';
             placedTowers.push([y, x]);
             diff = 1;
         }
         else if (grid[y][x].typ === 'tower') {
-            grid[y][x] = { typ: 'empty' };
+            grid[y][x].typ = 'empty';
             const removeIdx = placedTowers.findIndex(([py, px]) => py === y && px === x);
             placedTowers.splice(removeIdx, 1);
             diff = -1;
@@ -49,11 +48,7 @@
         else return;
 
         for (const [dy, dx] of towerRangeCells) {
-            const hy = y + dy;
-            const hx = x + dx;
-            if (grid[hy]?.[hx]?.typ === 'house') {
-                grid[hy][hx].towers += diff;
-            }
+            grid[y + dy][x + dx].energy += diff;
         }
     }
 
@@ -133,8 +128,8 @@
             for (let x = 0; x < cols; x++) {
                 let cell = grid[y][x];
                 if (cell.typ === 'house') {
-                    if (cell.towers === 1) score += houseScore;
-                    if (cell.towers > 1) score -= houseScore;
+                    if (cell.energy === 1) score += houseScore;
+                    if (cell.energy > 1) score -= houseScore;
                 }
             }
         }
@@ -143,7 +138,7 @@
 
 
 
-    function getTowerAoESvg(): string {
+    function getTowerRangeSvg(): string {
         const key = (x: [number, number]) => x.join(',');
         const cellSet = new Set(towerRangeCells.map(x => key(x)));
         const edges: [[number, number], [number, number]][] = [];
@@ -244,8 +239,8 @@
 
     .tower-range {
         stroke: var(--success);
-        stroke-width: 0.05;
-        fill: rgb(from var(--success) r g b / 0.2);
+        stroke-width: 0.1;
+        fill: none;  /* rgb(from var(--success) r g b / 0) */
         stroke-linejoin: round;
         stroke-linecap: round;
     }
@@ -255,8 +250,7 @@
         stroke-width: 0.15;
         stroke-linejoin: round;
         stroke-linecap: round;
-
-        &.next { stroke-dasharray: 0.3 0.4 }
+        /* &.next { stroke-dasharray: 0.3 0.4 } */
     }
 
     .below-grid {

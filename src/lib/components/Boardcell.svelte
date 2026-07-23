@@ -1,5 +1,5 @@
 <script lang="ts">
-    export type Cell = { typ: 'empty' } | { typ: 'house', towers: number, destroyed: boolean } | { typ: 'tower' };
+    export type Cell = { typ: 'empty' | 'house' | 'tower', energy: number };
 
     const { val, onclick, onmouseenter, onmouseleave }:
         { val: Cell, onclick: () => void, onmouseenter: () => void, onmouseleave: () => void } = $props();
@@ -10,8 +10,8 @@
     class:empty={val.typ === 'empty'}
     class:tower={val.typ === 'tower'}
     class:house={val.typ === 'house'}
-        class:one={val.typ === 'house' && val.towers === 1}
-        class:more={val.typ === 'house' && val.towers > 1}
+    class:one-energy={val.energy >= 1}
+    class:more-energy={val.energy > 1}
     {onclick}
     {onmouseenter}
     {onmouseleave}
@@ -24,6 +24,9 @@
         position: relative;
         outline: 1px solid var(--paper);
         margin: 0.5px; /* so the outline is 1px thick everywhere */
+
+        &.one-energy { background: rgb(from var(--success) r g b / 0.2) }
+        /* &.more-energy { background: rgb(from var(--danger) r g b / 0.2) } */
     }
 
     .house {
@@ -33,11 +36,14 @@
             inset: 10px;
             border: 2px solid gray;
         }
-        &.one::after { background: var(--success) }
-        &.more::after { background: var(--danger) }
+        &.one-energy::after { background: var(--success) }
+        &.more-energy::after { background: var(--danger) }
     }
 
-    .tower {
+    .tower::after {
+        content: '';
+        position: absolute;
+        inset: 4px;
         background: var(--energy);
     }
 
