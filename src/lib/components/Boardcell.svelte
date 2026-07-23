@@ -1,5 +1,5 @@
 <script lang="ts">
-    export type Cell = { typ: 'empty' | 'house' | 'tower', energy: number };
+    export type Cell = { typ: 'empty' | 'house' | 'tower', energy: number, reachable: boolean };
 
     const { val, onclick, onmouseenter, onmouseleave }:
         { val: Cell, onclick: () => void, onmouseenter: () => void, onmouseleave: () => void } = $props();
@@ -10,8 +10,9 @@
     class:empty={val.typ === 'empty'}
     class:tower={val.typ === 'tower'}
     class:house={val.typ === 'house'}
-    class:one-energy={val.energy >= 1}
+    class:one-energy={val.energy}
     class:more-energy={val.energy > 1}
+    class:unreachable={val.energy && !val.reachable}
     {onclick}
     {onmouseenter}
     {onmouseleave}
@@ -26,6 +27,7 @@
         margin: 0.5px; /* so the outline is 1px thick everywhere */
 
         &.one-energy { background: rgb(from var(--success) r g b / 0.2) }
+        &.unreachable { background: rgb(from var(--danger) r g b / 0.2) }
         /* &.more-energy { background: rgb(from var(--danger) r g b / 0.2) } */
     }
 

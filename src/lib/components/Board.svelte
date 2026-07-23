@@ -19,7 +19,7 @@
 
 
     function generateGrid(): Cell[][] {
-        let grid: Cell[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ typ: 'empty', energy: 0 })));
+        let grid: Cell[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ typ: 'empty', energy: 0, reachable: false })));
 
         // place random houses
         const threashold = (Math.random() / 2) + 0.6;
@@ -48,8 +48,11 @@
         else return;
 
         for (const [dy, dx] of towerRangeCells) {
-            grid[y + dy][x + dx].energy += diff;
+            if (grid[y + dy]?.[x + dx]) {
+                grid[y + dy][x + dx].energy += diff;
+            }
         }
+        updateGridReachability();
     }
 
 
@@ -123,17 +126,46 @@
     function calculateScore(): number {
         const houseScore = 3;
 
+        let unreachable = false;
         let score = 0;
         for (let y = 0; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
                 let cell = grid[y][x];
+                if (cell.typ === 'tower' && !cell.reachable) unreachable = true;
                 if (cell.typ === 'house') {
                     if (cell.energy === 1) score += houseScore;
                     if (cell.energy > 1) score -= houseScore;
                 }
             }
         }
-        return score;
+        return unreachable ? 0 : score;
+    }
+
+    function updateGridReachability() {
+        for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+                grid[y][x].reachable = false;
+            }
+        }
+
+        const colorQueue = [placedTowers[0]];
+        while (colorQueue.length) {
+            const current = colorQueue.pop();
+            if (!current) continue;
+            const [y, x] = current;
+
+            checkCell(y - 1, x);
+            checkCell(y + 1, x);
+            checkCell(y, x - 1);
+            checkCell(y, x + 1);
+
+            function checkCell(cy: number, cx: number) {
+                if (grid[cy]?.[cx]?.energy && !grid[cy][cx].reachable) {
+                    grid[cy][cx].reachable = true;
+                    colorQueue.push([cy, cx])
+                }
+            }
+        }
     }
 
 
