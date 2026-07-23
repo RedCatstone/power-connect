@@ -11,7 +11,7 @@
 </script>
 
 <div class="page">
-    <h1>power.connect</h1>
+    <!-- <h1>power.connect</h1> -->
     {#key boardId}
         <Board {cols} {rows} {towerAmount} {towerRadius} {towerShape} {edgeLoop} />
     {/key}
@@ -25,6 +25,6 @@
     .page {
         height: 100dvh;
         display: grid;
-        grid-template-rows: auto 1fr auto;
+        grid-template-rows: 1fr auto;
     }
 </style>

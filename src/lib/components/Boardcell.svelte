@@ -1,18 +1,17 @@
 <script lang="ts">
-    export type Cell = { typ: 'empty' | 'house' | 'tower', energy: number, reachable: boolean };
+    export type Cell = 'empty' | 'house' | 'tower';
 
-    const { val, onclick, onmouseenter, onmouseleave }:
-        { val: Cell, onclick: () => void, onmouseenter: () => void, onmouseleave: () => void } = $props();
+    const { cellType, energy, reachable, onclick, onmouseenter, onmouseleave }:
+        { cellType: Cell, energy: number, reachable: boolean, onclick: () => void, onmouseenter: () => void, onmouseleave: () => void } = $props();
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div class="cell"
-    class:empty={val.typ === 'empty'}
-    class:tower={val.typ === 'tower'}
-    class:house={val.typ === 'house'}
-    class:one-energy={val.energy}
-    class:more-energy={val.energy > 1}
-    class:unreachable={val.energy && !val.reachable}
+    class:house={cellType === 'house'}
+    class:tower={cellType === 'tower'}
+    class:one-energy={energy}
+    class:more-energy={energy > 1}
+    class:unreachable={energy && !reachable}
     {onclick}
     {onmouseenter}
     {onmouseleave}
@@ -25,17 +24,19 @@
         position: relative;
         outline: 1px solid var(--paper);
         margin: 0.5px; /* so the outline is 1px thick everywhere */
+        cursor: pointer;
 
-        &.one-energy { background: rgb(from var(--success) r g b / 0.2) }
-        &.unreachable { background: rgb(from var(--danger) r g b / 0.2) }
-        /* &.more-energy { background: rgb(from var(--danger) r g b / 0.2) } */
+        &.one-energy { background: rgb(from var(--success) r g b / 0.3) }
+        &.unreachable { background: rgb(from var(--danger) r g b / 0.3) }
     }
 
     .house {
+        cursor: unset;
+
         &::after {
             content: '';
             position: absolute;
-            inset: 10px;
+            inset: 15%;
             border: 2px solid gray;
         }
         &.one-energy::after { background: var(--success) }
@@ -45,9 +46,7 @@
     .tower::after {
         content: '';
         position: absolute;
-        inset: 4px;
+        inset: 7%;
         background: var(--energy);
     }
-
-    .empty, .tower { cursor: pointer }
 </style>

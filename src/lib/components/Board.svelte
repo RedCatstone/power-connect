@@ -8,51 +8,41 @@
 
     type GridCoord = [number, number];
 
-    let grid = $state(generateGrid());
-    let hoveredCell: GridCoord | null = $state(null);
+    const grid = $state(generateGrid());
     const placedTowers: GridCoord[] = $state([]);
+    let hoveredCell: GridCoord | null = $state(null);
 
-    const score = $derived(calculateScore());
+    const energyGrid = $derived(getEnergyGrid());
+    const reachableGrid = $derived(getReachableGrid());
+    const score = $derived(calcScore());
     const towerEdges = $derived(getTowerEdges());
     const towerRangeCells = $derived(getTowerRangeCells());
     const towerRangeSvg = $derived(getTowerRangeSvg());
 
 
     function generateGrid(): Cell[][] {
-        let grid: Cell[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ({ typ: 'empty', energy: 0, reachable: false })));
+        const grid: Cell[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => 'empty'));
 
         // place random houses
         const threashold = (Math.random() / 2) + 0.6;
         for (let y = 0; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
-                if (Math.random() > threashold) grid[y][x].typ = 'house';
+                if (Math.random() > threashold) grid[y][x] = 'house';
             }
         }
         return grid
     }
 
     function toggleTower(y: number, x: number) {
-        let diff;
-        if (grid[y][x].typ === 'empty') {
-            if (placedTowers.length >= towerAmount) return;
-            grid[y][x].typ = 'tower';
+        if (grid[y][x] === 'empty' && placedTowers.length < towerAmount) {
+            grid[y][x] = 'tower';
             placedTowers.push([y, x]);
-            diff = 1;
         }
-        else if (grid[y][x].typ === 'tower') {
-            grid[y][x].typ = 'empty';
+        else if (grid[y][x] === 'tower') {
+            grid[y][x] = 'empty';
             const removeIdx = placedTowers.findIndex(([py, px]) => py === y && px === x);
             placedTowers.splice(removeIdx, 1);
-            diff = -1;
         }
-        else return;
-
-        for (const [dy, dx] of towerRangeCells) {
-            if (grid[y + dy]?.[x + dx]) {
-                grid[y + dy][x + dx].energy += diff;
-            }
-        }
-        updateGridReachability();
     }
 
 
@@ -82,6 +72,62 @@
         }
         return cells;
     }
+
+    function getEnergyGrid(): number[][] {
+        const energyGrid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => 0));
+
+        for (const [ty, tx] of placedTowers) {
+            for (const [dy, dx] of towerRangeCells) {
+                if (grid[ty + dy]?.[tx + dx]) {
+                    energyGrid[ty + dy][tx + dx]++;
+                }
+            }
+        }
+        return energyGrid;
+    }
+
+    function getReachableGrid(): boolean[][] {
+        const reachableGrid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => false));
+
+        const colorQueue = [placedTowers[0]];
+        while (colorQueue.length) {
+            const current = colorQueue.pop();
+            if (!current) continue;
+            const [y, x] = current;
+
+            checkCell(y - 1, x);
+            checkCell(y + 1, x);
+            checkCell(y, x - 1);
+            checkCell(y, x + 1);
+
+            function checkCell(cy: number, cx: number) {
+                if (energyGrid[cy]?.[cx] && !reachableGrid[cy][cx]) {
+                    reachableGrid[cy][cx] = true;
+                    colorQueue.push([cy, cx])
+                }
+            }
+        }
+        return reachableGrid;
+    }
+
+
+    function calcScore(): number | null {
+        const houseScore = 3;
+
+        let unreachable = false;
+        let score = 0;
+        for (let y = 0; y < rows; y++) {
+            for (let x = 0; x < cols; x++) {
+                if (grid[y][x] === 'tower' && !reachableGrid[y][x]) unreachable = true;
+                if (grid[y][x] === 'house') {
+                    if (energyGrid[y][x] === 1) score += houseScore;
+                    if (energyGrid[y][x] > 1) score -= houseScore;
+                }
+            }
+        }
+        return unreachable ? null : score;
+    }
+
 
     function getTowerEdges(): {y1: number, x1: number, y2: number, x2: number}[] {
         if (edgeLoop) return placedTowers.map(([y1, x1], i) => {
@@ -122,53 +168,6 @@
         }
         return edges;
     }
-
-    function calculateScore(): number {
-        const houseScore = 3;
-
-        let unreachable = false;
-        let score = 0;
-        for (let y = 0; y < rows; y++) {
-            for (let x = 0; x < cols; x++) {
-                let cell = grid[y][x];
-                if (cell.typ === 'tower' && !cell.reachable) unreachable = true;
-                if (cell.typ === 'house') {
-                    if (cell.energy === 1) score += houseScore;
-                    if (cell.energy > 1) score -= houseScore;
-                }
-            }
-        }
-        return unreachable ? 0 : score;
-    }
-
-    function updateGridReachability() {
-        for (let y = 0; y < rows; y++) {
-            for (let x = 0; x < cols; x++) {
-                grid[y][x].reachable = false;
-            }
-        }
-
-        const colorQueue = [placedTowers[0]];
-        while (colorQueue.length) {
-            const current = colorQueue.pop();
-            if (!current) continue;
-            const [y, x] = current;
-
-            checkCell(y - 1, x);
-            checkCell(y + 1, x);
-            checkCell(y, x - 1);
-            checkCell(y, x + 1);
-
-            function checkCell(cy: number, cx: number) {
-                if (grid[cy]?.[cx]?.energy && !grid[cy][cx].reachable) {
-                    grid[cy][cx].reachable = true;
-                    colorQueue.push([cy, cx])
-                }
-            }
-        }
-    }
-
-
 
     function getTowerRangeSvg(): string {
         const key = (x: [number, number]) => x.join(',');
@@ -211,9 +210,11 @@
     <!-- normal Grid Cells -->
     <div class="grid" style="--cols:{cols}; --rows:{rows}">
         {#each grid as row, y}
-            {#each row as cellVal, x}
+            {#each row as cellType, x}
                 <Boardcell
-                    val={cellVal}
+                    {cellType}
+                    energy={energyGrid[y][x]}
+                    reachable={reachableGrid[y][x]}
                     onclick={() => toggleTower(y, x)}
                     onmouseenter={() => hoveredCell = [y, x]}
                     onmouseleave={() => hoveredCell = null}
@@ -241,7 +242,7 @@
     </div>
     <div class="below-grid">
         <span>{placedTowers.length}/{towerAmount} Towers</span>
-        <span>{score} Score</span>
+        <span>Score: {score ?? '-'}</span>
     </div>
 </div>
 
