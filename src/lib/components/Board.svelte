@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { SvelteMap, SvelteSet } from "svelte/reactivity";
     import Boardcell, { type Cell } from "./Boardcell.svelte";
     /* eslint-disable svelte/require-each-key */
 
@@ -16,20 +15,23 @@
     const reachableGrid = $derived(getReachableGrid());
     const score = $derived(calcScore());
     const towerEdges = $derived(getTowerEdges());
-    const towerRangeCells = $derived(getTowerRangeCells());
-    const towerRangeSvg = $derived(getTowerRangeSvg());
 
 
     function generateGrid(): Cell[][] {
         const grid: Cell[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => 'empty'));
 
-        // place random houses
-        const threashold = (Math.random() / 2) + 0.6;
-        for (let y = 0; y < rows; y++) {
-            for (let x = 0; x < cols; x++) {
-                if (Math.random() > threashold) grid[y][x] = 'house';
+        const scatterElement = (element: Cell, frac: number) => {
+            const threashold = (Math.random() / frac);
+            for (let y = 0; y < rows; y++) {
+                for (let x = 0; x < cols; x++) {
+                    if (Math.random() < threashold) grid[y][x] = element;
+                }
             }
         }
+
+        scatterElement('house', 2.5);
+        scatterElement('rock', 5);
+
         return grid
     }
 
@@ -46,38 +48,50 @@
     }
 
 
-    function isInTowerRange(dy: number, dx: number): boolean {
-        // equation is |y/s|^(p / (1 - p))  +  |x/s|^(p / (1 - p))  <=  1
-        // where s is scale and p is shape [0, 1]
-        dy = Math.abs(dy);
-        dx = Math.abs(dx);
-        const exponent = towerShape / (1 - towerShape);
-
-        if (exponent === Infinity && dy <= towerRadius && dx <= towerRadius) return true
-
-        return (dy / towerRadius)**exponent
-             + (dx / towerRadius)**exponent <= 1.1
-    }
-
-    function getTowerRangeCells(): GridCoord[] {
+    function getTowerRangeCells(ty: number, tx: number): GridCoord[] {
         const cells: GridCoord[] = [];
 
         // Loop through the bounding box of the max possible radius
         for (let dy = -towerRadius; dy <= towerRadius; dy++) {
             for (let dx = -towerRadius; dx <= towerRadius; dx++) {
-                if (isInTowerRange(dy, dx)) {
+                if (isInTowerRange(dy, dx) && !areaHasAnyRocks(ty, tx, ty+dy, tx+dx)) {
                     cells.push([dy, dx]);
                 }
             }
         }
         return cells;
+
+        function isInTowerRange(dy: number, dx: number): boolean {
+            // equation is |y/s|^(p / (1 - p))  +  |x/s|^(p / (1 - p))  <=  1
+            // where s is scale and p is shape [0, 1]
+            dy = Math.abs(dy);
+            dx = Math.abs(dx);
+            const exponent = towerShape / (1 - towerShape);
+
+            if (exponent === Infinity && dy <= towerRadius && dx <= towerRadius) return true
+
+            return (dy / towerRadius)**exponent
+                 + (dx / towerRadius)**exponent <= 1.1
+        }
+
+        function areaHasAnyRocks(y1: number, x1: number, y2: number, x2: number): boolean {
+            const [minY, maxY] = [Math.min(y1, y2), Math.max(y1, y2)];
+            const [minX, maxX] = [Math.min(x1, x2), Math.max(x1, x2)];
+
+            for (let y = minY; y <= maxY; y++) {
+                for (let x = minX; x <= maxX; x++) {
+                    if (grid[y]?.[x] === 'rock') return true;
+                }
+            }
+            return false;
+        }
     }
 
     function getEnergyGrid(): number[][] {
         const energyGrid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => 0));
 
         for (const [ty, tx] of placedTowers) {
-            for (const [dy, dx] of towerRangeCells) {
+            for (const [dy, dx] of getTowerRangeCells(ty, tx)) {
                 if (grid[ty + dy]?.[tx + dx]) {
                     energyGrid[ty + dy][tx + dx]++;
                 }
@@ -86,24 +100,26 @@
         return energyGrid;
     }
 
-    function getReachableGrid(): boolean[][] {
-        const reachableGrid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => false));
+    function getReachableGrid(): number[][] {
+        const reachableGrid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => -1));
 
-        const colorQueue = [placedTowers[0]];
-        while (colorQueue.length) {
-            const current = colorQueue.pop();
-            if (!current) continue;
-            const [y, x] = current;
+        for (let i = 0; i < placedTowers.length; i++) {
+            const colorQueue = [placedTowers[i]];
+            while (colorQueue.length) {
+                const current = colorQueue.pop();
+                if (!current) continue;
+                const [y, x] = current;
 
-            checkCell(y - 1, x);
-            checkCell(y + 1, x);
-            checkCell(y, x - 1);
-            checkCell(y, x + 1);
+                checkCell(y - 1, x);
+                checkCell(y + 1, x);
+                checkCell(y, x - 1);
+                checkCell(y, x + 1);
 
-            function checkCell(cy: number, cx: number) {
-                if (energyGrid[cy]?.[cx] && !reachableGrid[cy][cx]) {
-                    reachableGrid[cy][cx] = true;
-                    colorQueue.push([cy, cx])
+                function checkCell(cy: number, cx: number) {
+                    if (energyGrid[cy]?.[cx] && reachableGrid[cy][cx] === -1) {
+                        reachableGrid[cy][cx] = i;
+                        colorQueue.push([cy, cx])
+                    }
                 }
             }
         }
@@ -118,7 +134,7 @@
         let score = 0;
         for (let y = 0; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
-                if (grid[y][x] === 'tower' && !reachableGrid[y][x]) unreachable = true;
+                if (grid[y][x] === 'tower' && reachableGrid[y][x]) unreachable = true;
                 if (grid[y][x] === 'house') {
                     if (energyGrid[y][x] === 1) score += houseScore;
                     if (energyGrid[y][x] > 1) score -= houseScore;
@@ -129,13 +145,14 @@
     }
 
 
-    function getTowerEdges(): {y1: number, x1: number, y2: number, x2: number}[] {
+    function getTowerEdges(): { y1: number, x1: number, y2: number, x2: number }[] {
         if (edgeLoop) return placedTowers.map(([y1, x1], i) => {
             const [y2, x2] = placedTowers[(i + 1) % placedTowers.length];
             return { y1, y2, x1, x2 }
         });
 
-        const connected = new SvelteSet([0]);
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity
+        const connected = new Set([0]);
         const edges = [];
 
         // Prim's MST (minimum spanning tree) algorithm
@@ -147,44 +164,85 @@
 
             for (const u of connected) {
                 for (let v = 0; v < placedTowers.length; v++) {
+                    const edge = {
+                        y1: placedTowers[u][0], x1: placedTowers[u][1],
+                        y2: placedTowers[v][0], x2: placedTowers[v][1]
+                    };
                     if (!connected.has(v)) {
-                        const edge = {
-                            y1: placedTowers[u][0], x1: placedTowers[u][1],
-                            y2: placedTowers[v][0], x2: placedTowers[v][1]
-                        };
-                        const dist = Math.sqrt((edge.y1 - edge.y2)**2 + (edge.x1 - edge.x2)**2);
-                        if (dist < minDistance) {
-                            minDistance = dist;
-                            bestEdge = edge;
-                            nextNode = v;
+                        if (isLineClear(edge.y1, edge.x1, edge.y2, edge.x2)) {
+                            const dist = Math.sqrt((edge.y1 - edge.y2)**2 + (edge.x1 - edge.x2)**2);
+                            if (dist < minDistance) {
+                                minDistance = dist;
+                                bestEdge = edge;
+                                nextNode = v;
+                            }
                         }
+                        else if (nextNode === -1) nextNode = v;
                     }
                 }
             }
-            if (bestEdge) {
-                edges.push(bestEdge);
-                connected.add(nextNode);
-            }
+            if (bestEdge) edges.push(bestEdge);
+            connected.add(nextNode);
         }
         return edges;
+
+        function isLineClear(y1: number, x1: number, y2: number, x2: number): boolean {
+            y1 += 0.5; x1 += 0.5; y2 += 0.5; x2 += 0.5;
+
+            for (let ry = 0; ry < rows; ry++) {
+                for (let rx = 0; rx < cols; rx++) {
+                    if (grid[ry][rx] !== 'rock') continue;
+
+                    // 1. Broad phase: Check if line bounding box overlaps the rock
+                    if (Math.min(x1, x2) > rx + 1 || Math.max(x1, x2) < rx) continue;
+                    if (Math.min(y1, y2) > ry + 1 || Math.max(y1, y2) < ry) continue;
+
+                    // 2. Narrow phase
+                    const lineEq = (x: number, y: number) => (x - x1) * (y2 - y1) - (y - y1) * (x2 - x1);
+                    const v1 = lineEq(rx, ry);
+                    const v2 = lineEq(rx+1, ry);
+                    const v3 = lineEq(rx, ry+1);
+                    const v4 = lineEq(rx+1, ry+1);
+
+                    const max = Math.max(v1, v2, v3, v4);
+                    const min = Math.min(v1, v2, v3, v4);
+
+                    // RULE 1: Strict interior crossing.
+                    // If it goes inside the square boundaries, it blocks instantly.
+                    if (max > 1e-6 && min < -1e-6) return false;
+
+                    // RULE 2: The "Diagonal Squeeze".
+                    // If it passes EXACTLY through a corner, one of the values will be ~0.
+                    // We allow it to nudge, UNLESS the rock directly opposite that corner is also a rock.
+                    if (Math.abs(v1) < 1e-6 && grid[ry - 1]?.[rx - 1] === 'rock') return false; // top-left
+                    if (Math.abs(v2) < 1e-6 && grid[ry - 1]?.[rx + 1] === 'rock') return false; // top-right
+                    if (Math.abs(v3) < 1e-6 && grid[ry + 1]?.[rx - 1] === 'rock') return false; // bottom-left
+                    if (Math.abs(v4) < 1e-6 && grid[ry + 1]?.[rx + 1] === 'rock') return false; // bottom-right
+                }
+            }
+            return true;
+        }
     }
 
-    function getTowerRangeSvg(): string {
+    function getTowerRangeSvg(ty: number, tx: number): string {
         const key = (x: [number, number]) => x.join(',');
+        const towerRangeCells = getTowerRangeCells(ty, tx);
         const cellSet = new Set(towerRangeCells.map(x => key(x)));
         const edges: [[number, number], [number, number]][] = [];
 
         for (const [dy, dx] of towerRangeCells) {
-            if (!cellSet.has(`${dy - 1},${dx}`)) edges.push([[dy, dx], [dy, dx + 1]]);         // top
-            if (!cellSet.has(`${dy + 1},${dx}`)) edges.push([[dy + 1, dx + 1], [dy + 1, dx]]); // bottom
-            if (!cellSet.has(`${dy},${dx + 1}`)) edges.push([[dy, dx + 1], [dy + 1, dx + 1]]); // right
-            if (!cellSet.has(`${dy},${dx - 1}`)) edges.push([[dy + 1, dx], [dy, dx]]);         // left
+            if (!cellSet.has(`${dy - 1},${dx}`)) edges.push([[dx, dy], [dx + 1, dy]]);         // top
+            if (!cellSet.has(`${dy + 1},${dx}`)) edges.push([[dx + 1, dy + 1], [dx, dy + 1]]); // bottom
+            if (!cellSet.has(`${dy},${dx + 1}`)) edges.push([[dx + 1, dy], [dx + 1, dy + 1]]); // right
+            if (!cellSet.has(`${dy},${dx - 1}`)) edges.push([[dx, dy + 1], [dx, dy]]);         // left
         }
 
-        const nextByStart = new SvelteMap<string, [[number, number], [number, number]]>();
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity
+        const nextByStart = new Map<string, [[number, number], [number, number]]>();
         for (const e of edges) nextByStart.set(key(e[0]), e);
 
-        const visited = new SvelteSet<string>();
+        // eslint-disable-next-line svelte/prefer-svelte-reactivity
+        const visited = new Set<string>();
         let d = "";
         for (const e of edges) {
             if (visited.has(key(e[0]))) continue;
@@ -214,7 +272,7 @@
                 <Boardcell
                     {cellType}
                     energy={energyGrid[y][x]}
-                    reachable={reachableGrid[y][x]}
+                    unreachable={reachableGrid[y][x] !== 0}
                     onclick={() => toggleTower(y, x)}
                     onmouseenter={() => hoveredCell = [y, x]}
                     onmouseleave={() => hoveredCell = null}
@@ -224,20 +282,20 @@
 
         <svg class="overlay" viewBox="0 0 {cols} {rows}"> <!-- 1 unit = 1 cell -->
             <!-- Area of Effects -->
-            {#each placedTowers as [ty, tx]}
-                {#if hoveredCell?.[0] === ty && hoveredCell?.[1] === tx}
-                    <g transform="translate({tx}, {ty})">
-                        <path d={towerRangeSvg} class="tower-range" />
-                    </g>
-                {/if}
-            {/each}
+            {#if hoveredCell && ['tower', 'empty'].includes(grid[hoveredCell[0]][hoveredCell[1]])}
+                <g transform="translate({hoveredCell[1]}, {hoveredCell[0]})">
+                    <path d={getTowerRangeSvg(...hoveredCell)} class="tower-range" />
+                </g>
+            {/if}
 
             <!-- Copper Line -->
-            {#each towerEdges as edge}
+            <!-- {#each towerEdges as edge}
                 <g transform="translate(0.5, 0.5)">
-                    <line class="copper-line" x1={edge.x1} x2={edge.x2} y1={edge.y1} y2={edge.y2} />
+                    <line class="copper-line" x1={edge.x1} x2={edge.x2} y1={edge.y1} y2={edge.y2}
+                        class:unreachable={reachableGrid[edge.y1][edge.x1] != reachableGrid[edge.y2][edge.x2]}
+                     />
                 </g>
-            {/each}
+            {/each} -->
         </svg>
     </div>
     <div class="below-grid">
@@ -283,7 +341,11 @@
         stroke-width: 0.15;
         stroke-linejoin: round;
         stroke-linecap: round;
-        /* &.next { stroke-dasharray: 0.3 0.4 } */
+
+        &.unreachable {
+            /* stroke: var(--danger); */
+            stroke-dasharray: 0.3 0.4;
+        }
     }
 
     .below-grid {

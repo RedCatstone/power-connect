@@ -1,17 +1,18 @@
 <script lang="ts">
-    export type Cell = 'empty' | 'house' | 'tower';
+    export type Cell = 'empty' | 'house' | 'tower' | 'rock';
 
-    const { cellType, energy, reachable, onclick, onmouseenter, onmouseleave }:
-        { cellType: Cell, energy: number, reachable: boolean, onclick: () => void, onmouseenter: () => void, onmouseleave: () => void } = $props();
+    const { cellType, energy, unreachable, onclick, onmouseenter, onmouseleave }:
+        { cellType: Cell, energy: number, unreachable: boolean, onclick: () => void, onmouseenter: () => void, onmouseleave: () => void } = $props();
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <div class="cell"
     class:house={cellType === 'house'}
     class:tower={cellType === 'tower'}
+    class:rock={cellType === 'rock'}
     class:one-energy={energy}
     class:more-energy={energy > 1}
-    class:unreachable={energy && !reachable}
+    class:unreachable={energy && unreachable}
     {onclick}
     {onmouseenter}
     {onmouseleave}
@@ -32,7 +33,6 @@
 
     .house {
         cursor: unset;
-
         &::after {
             content: '';
             position: absolute;
@@ -48,5 +48,15 @@
         position: absolute;
         inset: 7%;
         background: var(--energy);
+    }
+
+    .rock {
+        cursor: unset;
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: darkgoldenrod;
+        }
     }
 </style>
