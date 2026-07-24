@@ -10,6 +10,12 @@
     const grid = $state(generateGrid());
     const placedTowers: GridCoord[] = $state([]);
     let hoveredCell: GridCoord | null = $state(null);
+    let bestScore: { score: number, placedTowers: GridCoord[] } = $state({ score: 0, placedTowers: [] });
+    $effect(() => {
+        if (score && score > bestScore.score || (score === bestScore.score && placedTowers.length < bestScore.placedTowers.length)) {
+            bestScore = { score, placedTowers: [...placedTowers] };
+        }
+    });
 
     const energyGrid = $derived(getEnergyGrid());
     const reachableGrid = $derived(getReachableGrid());
@@ -45,6 +51,11 @@
             const removeIdx = placedTowers.findIndex(([py, px]) => py === y && px === x);
             placedTowers.splice(removeIdx, 1);
         }
+    }
+
+    function clearTowers(backTo: GridCoord[]) {
+        for (const t of placedTowers.toReversed()) toggleTower(...t);
+        for (const b of backTo) toggleTower(...b);
     }
 
 
@@ -128,7 +139,7 @@
 
 
     function calcScore(): number | null {
-        const houseScore = 3;
+        const houseScore = 1;
 
         let unreachable = false;
         let score = 0;
@@ -299,8 +310,20 @@
         </svg>
     </div>
     <div class="below-grid">
-        <span>{placedTowers.length}/{towerAmount} Towers</span>
-        <span>Score: {score ?? '-'}</span>
+        <div class="span-box">
+            <span>{placedTowers.length}/{towerAmount} Towers</span>
+            {#if placedTowers.length}
+                <button class="invis" onclick={() => clearTowers([])}>Clear</button>
+            {/if}
+        </div>
+        <div class="span-box">
+            <span>Score: {score ?? '-'}</span>
+            {#if score !== bestScore.score}
+                <button class="invis" onclick={() => clearTowers(bestScore.placedTowers)}>Best: {bestScore.score ?? '-'}</button>
+            {/if}
+        </div>
+    </div>
+    <div class="below-grid">
     </div>
 </div>
 
@@ -351,5 +374,10 @@
     .below-grid {
         display: flex;
         justify-content: space-between;
+    }
+
+    .span-box {
+        display: flex;
+        flex-direction: column;
     }
 </style>

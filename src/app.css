@@ -16,26 +16,39 @@ body {
   color: var(--paper);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   line-height: 1.5;
+  font-size: 1.3rem;
   margin: 0;
   min-height: 100%;
 }
 
-a { color: var(--energy); }
+a {
+  color: var(--energy);
+  cursor: pointer;
+  user-select: none;
+}
 h1, h2, h3 { text-align: center; }
 
-button {
+button:not(.invis) {
   font: inherit;
   background: var(--paper);
   border: 1px solid black;
-  padding: 0em 1em;
   margin: 3px;
   cursor: pointer;
+
+  &:hover { background: var(--energy) }
+  &:active { background: var(--danger); }
+  &:focus-visible {
+    outline: 2px solid var(--energy);
+    outline-offset: 1px;
+  }
 }
-button:hover { background: var(--energy); }
-button:active { background: var(--danger); }
-button:focus-visible {
-  outline: 2px solid var(--energy);
-  outline-offset: 1px;
+button.invis {
+  cursor: pointer;
+  background: none;
+  color: var(--energy);
+  border: none;
+  font-size: inherit;
+  padding: 0;
 }
 
 .surface {
