@@ -261,10 +261,10 @@
     }
 </script>
 
-<div class="frame">
 
-    <!-- normal Grid Cells -->
+<div class="frame">
     <div class="grid" style="--cols:{cols}; --rows:{rows}">
+        <!-- Grid Cells -->
         {#each grid as row, y}
             {#each row as cellType, x}
                 <Boardcell
@@ -313,8 +313,6 @@
             {/if}
         </div>
     </div>
-    <div class="below-grid">
-    </div>
 </div>
 
 
@@ -326,7 +324,8 @@
 
     .grid {
         position: relative;
-        --cell: min(100cqw / var(--cols), 100cqh / var(--rows));
+        /* 99cqh to leave a tiny bit more space on the bottom for the Best: text */
+        --cell: min(100cqw / var(--cols), 99cqh / var(--rows));
         width: calc(var(--cell) * var(--cols));
         height: calc(var(--cell) * var(--rows));
         display: grid;
