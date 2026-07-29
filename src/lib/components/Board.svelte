@@ -17,7 +17,7 @@
     });
 
     const rows = $derived(grid.length);
-    const cols = $derived(grid[0].length);
+    const cols = $derived(grid[0]?.length ?? 0);
     const towerRadius = $derived(Math.floor(towerShapeNumber));
     const towerShape = $derived((towerShapeNumber - towerRadius) || 1);
     const energyGrid = $derived(getEnergyGrid());
@@ -26,15 +26,18 @@
     const towerEdges = $derived(getTowerEdges());
 
     function toggleTower(y: number, x: number) {
-        if (grid[y][x] === 'empty' && placedTowers.length < towerAmount) {
-            grid[y][x] = 'tower';
+        const towerIdx = isTowerAt(y, x);
+        if (grid[y][x] === 'empty' && placedTowers.length < towerAmount && towerIdx === null) {
             placedTowers.push([y, x]);
         }
-        else if (grid[y][x] === 'tower') {
-            grid[y][x] = 'empty';
-            const removeIdx = placedTowers.findIndex(([py, px]) => py === y && px === x);
-            placedTowers.splice(removeIdx, 1);
+        else if (towerIdx !== null) {
+            placedTowers.splice(towerIdx, 1);
         }
+    }
+
+    function isTowerAt(y: number, x: number): number | null {
+        const idx = placedTowers.findIndex(([py, px]) => py === y && px === x);
+        return idx === -1 ? null : idx
     }
 
     function clearTowers(backTo: GridCoord[]) {
@@ -129,7 +132,7 @@
         let score = 0;
         for (let y = 0; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
-                if (grid[y][x] === 'tower' && reachableGrid[y][x]) unreachable = true;
+                if (isTowerAt(y, x) !== null && reachableGrid[y][x]) unreachable = true;
                 if (grid[y][x] === 'house') {
                     if (energyGrid[y][x] === 1) score += houseScore;
                     if (energyGrid[y][x] > 1) score -= houseScore;
@@ -266,6 +269,7 @@
             {#each row as cellType, x}
                 <Boardcell
                     {cellType}
+                    tower={isTowerAt(y, x) !== null}
                     energy={energyGrid[y][x]}
                     unreachable={reachableGrid[y][x] !== 0}
                     onclick={() => toggleTower(y, x)}
@@ -277,7 +281,7 @@
 
         <svg class="overlay" viewBox="0 0 {cols} {rows}"> <!-- 1 unit = 1 cell -->
             <!-- Area of Effects -->
-            {#if hoveredCell && ['tower', 'empty'].includes(grid[hoveredCell[0]][hoveredCell[1]])}
+            {#if hoveredCell && grid[hoveredCell[0]][hoveredCell[1]] === 'empty'}
                 <g transform="translate({hoveredCell[1]}, {hoveredCell[0]})">
                     <path d={getTowerRangeSvg(...hoveredCell)} class="tower-range" />
                 </g>

@@ -21,18 +21,17 @@ export function generateGrid(rows: number, cols: number): Cell[][] {
 
 
 
-const TILE_MAP: Record<Cell, string> = { 'empty': '.', 'house': 'h', 'tower': 't', 'rock': 'r' };
+const TILE_MAP: Record<Cell, string> = { 'empty': '.', 'house': 'h', 'rock': 'r' };
 const REV_MAP: Record<string, Cell> = Object.fromEntries(Object.entries(TILE_MAP).map(x => x.reverse()));
 
 
-export function loadLevelFromString(hash: string): { levelName: string, rows: number, cols: number, towerAmount: number, towerShapeNumber: number, grid: Cell[][] } {
+export function loadLevelFromString(hash: string): { levelName: string, towerAmount: number, towerShapeNumber: number, grid: Cell[][] } {
     const [levelNameStr, colsStr, towerAmountStr, towerShapeNumberStr, gridString] = hash.split('_');
 
     const grid: Cell[][] = [];
 
     const cols = parseInt(colsStr);
-    let r = 0;
-    for (; r * cols < gridString.length; r++) {
+    for (let r = 0; r * cols < gridString.length; r++) {
         const rowString = gridString.slice(r * cols, (r + 1) * cols);
         const row = rowString.split('').map(x => REV_MAP[x]);
 
@@ -41,12 +40,9 @@ export function loadLevelFromString(hash: string): { levelName: string, rows: nu
         grid.push(row);
     }
 
-    if (grid.length === 0) {
-        grid.push(Array(cols).fill('empty'));
-        r = 1;
-    }
+    if (grid.length === 0) grid.push(Array(cols).fill('empty'));
 
-    return { levelName: decodeURIComponent(levelNameStr), rows: r, cols, towerAmount: parseInt(towerAmountStr), towerShapeNumber: parseFloat(towerShapeNumberStr), grid };
+    return { levelName: decodeURIComponent(levelNameStr), towerAmount: parseInt(towerAmountStr), towerShapeNumber: parseFloat(towerShapeNumberStr), grid };
 }
 
 
@@ -60,5 +56,5 @@ export function levelToString(levelName: string, towerAmount: number, towerShape
         gridStr = gridStr.slice(0, -1);
     }
 
-    return [encodeURIComponent(levelName), cols, towerAmount, towerShapeNumber, gridStr].join('_');
+    return [encodeURIComponent(levelName.replaceAll('_', '-')), cols, towerAmount, towerShapeNumber, gridStr].join('_');
 }

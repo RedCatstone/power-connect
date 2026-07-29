@@ -1,13 +1,13 @@
 <script lang="ts">
-    export type Cell = 'empty' | 'house' | 'tower' | 'rock';
+    export type Cell = 'empty' | 'house' | 'rock';
 
-    const { cellType, energy, unreachable, onclick, onmouseenter, onmouseleave }:
-        { cellType: Cell, energy: number, unreachable: boolean, onclick: () => void, onmouseenter: () => void, onmouseleave: () => void } = $props();
+    const { cellType, tower, energy, unreachable, onclick, onmouseenter, onmouseleave }:
+        { cellType: Cell, tower: boolean, energy: number, unreachable: boolean, onclick: () => void, onmouseenter: () => void, onmouseleave: () => void } = $props();
 </script>
 
 <button class="cell invis"
     class:house={cellType === 'house'}
-    class:tower={cellType === 'tower'}
+    class:tower={tower}
     class:rock={cellType === 'rock'}
     class:one-energy={energy}
     class:more-energy={energy > 1}
