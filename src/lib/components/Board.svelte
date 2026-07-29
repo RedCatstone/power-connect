@@ -2,8 +2,8 @@
     import Boardcell, { type Cell } from "./Boardcell.svelte";
     /* eslint-disable svelte/require-each-key */
 
-    const { cols, rows, towerAmount, towerRadius, towerShape, edgeLoop, }:
-        { cols: number, rows: number, towerAmount: number, towerRadius: number, towerShape: number, edgeLoop: boolean } = $props();
+    const { cols, rows, towerAmount, towerShapeNumber, edgeLoop, }:
+        { cols: number, rows: number, towerAmount: number, towerShapeNumber: number, edgeLoop: boolean } = $props();
 
     type GridCoord = [number, number];
 
@@ -17,6 +17,9 @@
         }
     });
 
+    const towerRadius = $derived(Math.floor(towerShapeNumber));
+    const towerShape = $derived((towerShapeNumber - towerRadius) || 1);
+    $effect(() => console.log(towerRadius, towerShape));
     const energyGrid = $derived(getEnergyGrid());
     const reachableGrid = $derived(getReachableGrid());
     const score = $derived(calcScore());

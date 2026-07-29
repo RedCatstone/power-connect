@@ -5,23 +5,22 @@
     let rows = $state(13);
     let towerAmount = $state(5);
     const edgeLoop = false;
-    let towerRadius = $state(2);
-    let towerShape = $state(0.8);
+    let towerShapeNumber = $state(2.8);
     let boardId = $state(0);
 </script>
 
 <div class="page">
     <!-- <h1>power.connect</h1> -->
     {#key boardId}
-        <Board {cols} {rows} {towerAmount} {towerRadius} {towerShape} {edgeLoop} />
+        <Board {cols} {rows} {towerAmount} {towerShapeNumber} {edgeLoop} />
     {/key}
-    <div>
+    <div class="bottom">
         <button onclick={() => boardId += 1}>New Grid</button>
-        <input bind:value={cols}>
-        <input bind:value={rows}>
-        <input bind:value={towerAmount}>
-        <input bind:value={towerShape}>
-        <input bind:value={towerRadius}>
+        <button onclick={() => boardId += 1}>Share Board</button>
+        <label>Cols <input bind:value={cols}></label>
+        <label>Rows <input bind:value={rows}></label>
+        <label>Towers <input bind:value={towerAmount}></label>
+        <label>Tower Shape <input bind:value={towerShapeNumber}></label>
     </div>
 </div>
 
@@ -30,5 +29,13 @@
         height: 100dvh;
         display: grid;
         grid-template-rows: 1fr auto;
+    }
+
+    .bottom {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px;
+        border-top: 1px solid var(--paper);
     }
 </style>

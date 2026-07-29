@@ -51,6 +51,11 @@ button.invis {
   padding: 0;
 }
 
+input {
+  font-size: inherit;
+  width: 60px;
+}
+
 .surface {
   background: var(--bg-soft);
   border: 1px solid var(--line);
