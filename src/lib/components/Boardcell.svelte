@@ -5,8 +5,7 @@
         { cellType: Cell, energy: number, unreachable: boolean, onclick: () => void, onmouseenter: () => void, onmouseleave: () => void } = $props();
 </script>
 
-<!-- svelte-ignore a11y_click_events_have_key_events -->
-<div class="cell"
+<button class="cell invis"
     class:house={cellType === 'house'}
     class:tower={cellType === 'tower'}
     class:rock={cellType === 'rock'}
@@ -16,9 +15,8 @@
     {onclick}
     {onmouseenter}
     {onmouseleave}
-    role="button"
-    tabindex="0">
-</div>
+    aria-label="{cellType} cell, energy: {energy}">
+</button>
 
 <style>
     .cell {
@@ -29,6 +27,11 @@
 
         &.one-energy { background: rgb(from var(--success) r g b / 0.3) }
         &.unreachable { background: rgb(from var(--danger) r g b / 0.3) }
+
+        &:focus-visible {
+            outline: 3px solid var(--energy);
+            outline-offset: -3px;
+        }
     }
 
     .house {

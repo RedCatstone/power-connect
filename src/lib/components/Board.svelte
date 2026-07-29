@@ -2,12 +2,11 @@
     import Boardcell, { type Cell } from "./Boardcell.svelte";
     /* eslint-disable svelte/require-each-key */
 
-    const { cols, rows, towerAmount, towerShapeNumber, edgeLoop, }:
-        { cols: number, rows: number, towerAmount: number, towerShapeNumber: number, edgeLoop: boolean } = $props();
+    const { grid, towerAmount, towerShapeNumber, edgeLoop, }:
+        { grid: Cell[][], towerAmount: number, towerShapeNumber: number, edgeLoop: boolean | null } = $props();
 
     type GridCoord = [number, number];
 
-    const grid = $state(generateGrid());
     const placedTowers: GridCoord[] = $state([]);
     let hoveredCell: GridCoord | null = $state(null);
     let bestScore: { score: number, placedTowers: GridCoord[] } = $state({ score: 0, placedTowers: [] });
@@ -17,32 +16,14 @@
         }
     });
 
+    const rows = $derived(grid.length);
+    const cols = $derived(grid[0].length);
     const towerRadius = $derived(Math.floor(towerShapeNumber));
     const towerShape = $derived((towerShapeNumber - towerRadius) || 1);
-    $effect(() => console.log(towerRadius, towerShape));
     const energyGrid = $derived(getEnergyGrid());
     const reachableGrid = $derived(getReachableGrid());
     const score = $derived(calcScore());
     const towerEdges = $derived(getTowerEdges());
-
-
-    function generateGrid(): Cell[][] {
-        const grid: Cell[][] = Array.from({ length: rows }, () => Array.from({ length: cols }, () => 'empty'));
-
-        const scatterElement = (element: Cell, frac: number) => {
-            const threashold = (Math.random() / frac);
-            for (let y = 0; y < rows; y++) {
-                for (let x = 0; x < cols; x++) {
-                    if (Math.random() < threashold) grid[y][x] = element;
-                }
-            }
-        }
-
-        scatterElement('house', 2.5);
-        scatterElement('rock', 5);
-
-        return grid
-    }
 
     function toggleTower(y: number, x: number) {
         if (grid[y][x] === 'empty' && placedTowers.length < towerAmount) {
@@ -303,13 +284,15 @@
             {/if}
 
             <!-- Copper Line -->
-            <!-- {#each towerEdges as edge}
-                <g transform="translate(0.5, 0.5)">
-                    <line class="copper-line" x1={edge.x1} x2={edge.x2} y1={edge.y1} y2={edge.y2}
-                        class:unreachable={reachableGrid[edge.y1][edge.x1] != reachableGrid[edge.y2][edge.x2]}
-                     />
-                </g>
-            {/each} -->
+            {#if edgeLoop != null}
+                {#each towerEdges as edge}
+                    <g transform="translate(0.5, 0.5)">
+                        <line class="copper-line" x1={edge.x1} x2={edge.x2} y1={edge.y1} y2={edge.y2}
+                            class:unreachable={reachableGrid[edge.y1][edge.x1] != reachableGrid[edge.y2][edge.x2]}
+                         />
+                    </g>
+                {/each}
+            {/if}
         </svg>
     </div>
     <div class="below-grid">
