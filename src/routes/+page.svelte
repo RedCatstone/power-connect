@@ -7,9 +7,9 @@
 
     const MAX_SIZE = 100;
 
-    let colsInput = $state(10);
+    let colsInput = $state(15);
     const cols = $derived(Math.floor(Math.min(Math.max(colsInput || 1, 1), MAX_SIZE)));
-    let rowsInput = $state(10);
+    let rowsInput = $state(15);
     const rows = $derived(Math.floor(Math.min(Math.max(rowsInput || 1, 1), MAX_SIZE)));
     let towerAmountInput = $state(5);
     const towerAmount = $derived(Math.floor(Math.min(Math.max(towerAmountInput || 5, 1), MAX_SIZE)));
@@ -81,7 +81,7 @@
     }
 
     function newGrid() {
-        loadToGiganticGrid(generateGrid(MAX_SIZE, MAX_SIZE));
+        loadToGiganticGrid(generateGrid(rows, cols));
         boardId++;
     }
 
