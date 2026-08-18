@@ -1,17 +1,17 @@
 <script lang="ts">
     export type Cell = 'empty' | 'house' | 'rock';
 
-    const { cellType, tower, energy, unreachable, onclick, onmouseenter, onmouseleave }:
-        { cellType: Cell, tower: boolean, energy: number, unreachable: boolean, onclick: () => void, onmouseenter: () => void, onmouseleave: () => void } = $props();
+    const { cellType, tower, energy, onclick, onmouseenter, onmouseleave }:
+        { cellType: Cell, tower: boolean, energy: number, onclick: () => void, onmouseenter: () => void, onmouseleave: () => void } = $props();
 </script>
 
 <button class="cell invis"
     class:house={cellType === 'house'}
     class:tower={tower}
     class:rock={cellType === 'rock'}
-    class:one-energy={energy}
+    class:any-energy={energy > 0}
     class:more-energy={energy > 1}
-    class:unreachable={energy && unreachable}
+    class:unreachable={energy < 0}
     {onclick}
     {onmouseenter}
     {onmouseleave}
@@ -25,7 +25,7 @@
         margin: 0.5px; /* so the outline is 1px thick everywhere */
         cursor: pointer;
 
-        &.one-energy { background: rgb(from var(--success) r g b / 0.3) }
+        &.any-energy { background: rgb(from var(--success) r g b / 0.3) }
         &.unreachable { background: rgb(from var(--danger) r g b / 0.3) }
 
         &:focus-visible {
@@ -42,7 +42,7 @@
             inset: 15%;
             border: 2px solid gray;
         }
-        &.one-energy::after { background: var(--success) }
+        &.any-energy::after { background: var(--success) }
         &.more-energy::after { background: var(--danger) }
     }
 

@@ -21,9 +21,9 @@
     const towerRadius = $derived(Math.floor(towerShapeNumber));
     const towerShape = $derived((towerShapeNumber - towerRadius) || 1);
     const energyGrid = $derived(getEnergyGrid());
-    const reachableGrid = $derived(getReachableGrid());
     const score = $derived(calcScore());
     const towerEdges = $derived(getTowerEdges());
+
 
     function toggleTower(y: number, x: number) {
         const towerIdx = isTowerAt(y, x);
@@ -88,58 +88,50 @@
     function getEnergyGrid(): number[][] {
         const energyGrid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => 0));
 
+        // 1. mark cells in tower range cells with negative values
         for (const [ty, tx] of placedTowers) {
             for (const [dy, dx] of getTowerRangeCells(ty, tx)) {
-                if (grid[ty + dy]?.[tx + dx]) {
-                    energyGrid[ty + dy][tx + dx]++;
+                if (energyGrid[ty + dy]?.[tx + dx] !== undefined) {
+                    energyGrid[ty + dy][tx + dx]--;
                 }
             }
         }
+
+        // 2. start from the first tower, and flip the sign to positive for all reachable cells
+        const reachQueue = [placedTowers[0]];
+        while (reachQueue.length) {
+            const current = reachQueue.pop();
+            if (!current) continue;
+            const [y, x] = current;
+
+            const checkCells = [[y-1, x], [y+1, x], [y, x-1], [y, x+1]];
+            for (const [cy, cx] of checkCells) {
+                if (energyGrid[cy]?.[cx] < 0) {
+                    energyGrid[cy][cx] *=- 1;
+                    reachQueue.push([cy, cx])
+                }
+            }
+        }
+
+        console.log(energyGrid);
+
         return energyGrid;
-    }
-
-    function getReachableGrid(): number[][] {
-        const reachableGrid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => -1));
-
-        for (let i = 0; i < placedTowers.length; i++) {
-            const colorQueue = [placedTowers[i]];
-            while (colorQueue.length) {
-                const current = colorQueue.pop();
-                if (!current) continue;
-                const [y, x] = current;
-
-                checkCell(y - 1, x);
-                checkCell(y + 1, x);
-                checkCell(y, x - 1);
-                checkCell(y, x + 1);
-
-                function checkCell(cy: number, cx: number) {
-                    if (energyGrid[cy]?.[cx] && reachableGrid[cy][cx] === -1) {
-                        reachableGrid[cy][cx] = i;
-                        colorQueue.push([cy, cx])
-                    }
-                }
-            }
-        }
-        return reachableGrid;
     }
 
 
     function calcScore(): number | null {
         const houseScore = 1;
 
-        let unreachable = false;
         let score = 0;
         for (let y = 0; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
-                if (isTowerAt(y, x) !== null && reachableGrid[y][x]) unreachable = true;
                 if (grid[y][x] === 'house') {
                     if (energyGrid[y][x] === 1) score += houseScore;
                     if (energyGrid[y][x] > 1) score -= houseScore;
                 }
             }
         }
-        return unreachable ? null : score;
+        return score;
     }
 
 
@@ -271,7 +263,6 @@
                     {cellType}
                     tower={isTowerAt(y, x) !== null}
                     energy={energyGrid[y][x]}
-                    unreachable={reachableGrid[y][x] !== 0}
                     onclick={() => toggleTower(y, x)}
                     onmouseenter={() => hoveredCell = [y, x]}
                     onmouseleave={() => hoveredCell = null}
@@ -292,7 +283,7 @@
                 {#each towerEdges as edge}
                     <g transform="translate(0.5, 0.5)">
                         <line class="copper-line" x1={edge.x1} x2={edge.x2} y1={edge.y1} y2={edge.y2}
-                            class:unreachable={reachableGrid[edge.y1][edge.x1] != reachableGrid[edge.y2][edge.x2]}
+                            class:unreachable={false}
                          />
                     </g>
                 {/each}
