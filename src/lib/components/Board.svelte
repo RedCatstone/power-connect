@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { untrack } from "svelte";
     import Boardcell, { type Cell } from "./Boardcell.svelte";
     /* eslint-disable svelte/require-each-key */
 
@@ -7,14 +8,35 @@
 
     type GridCoord = [number, number];
 
-    const placedTowers: GridCoord[] = $state([]);
+    let placedTowers: GridCoord[] = $state([]);
     let hoveredCell: GridCoord | null = $state(null);
     let bestScore: { score: number, placedTowers: GridCoord[] } = $state({ score: 0, placedTowers: [] });
     $effect(() => {
+        // update bestScore if the current board has a better score
         if (score && score > bestScore.score || (score === bestScore.score && placedTowers.length < bestScore.placedTowers.length)) {
             bestScore = { score, placedTowers: [...placedTowers] };
         }
     });
+
+    $effect(() => {
+        // reset placedTowers whenever the grid changes (e.g. change grid dimensions)
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        grid;
+
+        untrack(() => {
+            placedTowers = [];
+            bestScore.score = 0;
+        });
+    });
+
+    $effect(() => {
+        // if towerAmount setting changes, also change currently placedTowers
+        if (placedTowers.length > towerAmount) {
+            placedTowers.length = towerAmount;
+            bestScore.score = 0;
+        }
+    });
+
 
     const rows = $derived(grid.length);
     const cols = $derived(grid[0]?.length ?? 0);
@@ -112,8 +134,6 @@
                 }
             }
         }
-
-        console.log(energyGrid);
 
         return energyGrid;
     }

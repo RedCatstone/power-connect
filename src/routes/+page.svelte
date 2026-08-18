@@ -17,7 +17,6 @@
     const towerShapeNumber = $derived(Math.max(towerShapeNumberInput || 2.8, 1));
 
     const edgeLoop = null;
-    let boardId = $state(0);
     let levelName = $state("This is definitely a level.");
 
 
@@ -38,7 +37,6 @@
             towerAmountInput = loaded.towerAmount;
             towerShapeNumberInput = loaded.towerShapeNumber;
             loadToGiganticGrid(loaded.grid);
-            boardId++; // force placed tower reset
         }
     });
 
@@ -82,7 +80,6 @@
 
     function newGrid() {
         loadToGiganticGrid(generateGrid(rows, cols));
-        boardId++;
     }
 
     function updateInputs() {
@@ -95,9 +92,7 @@
 
 <div class="page">
     <span>{levelName}</span>
-    {#key boardId}
-        <Board grid={gridView} {towerAmount} {towerShapeNumber} {edgeLoop} />
-    {/key}
+    <Board grid={gridView} {towerAmount} {towerShapeNumber} {edgeLoop} />
     <div class="bottom">
         <button onclick={newGrid}>New Grid</button>
         <button onclick={shareLevel}>Share Board</button>
