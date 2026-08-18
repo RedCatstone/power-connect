@@ -24,16 +24,18 @@ export function generateGrid(rows: number, cols: number): Cell[][] {
 const TILE_MAP: Record<Cell, string> = { 'empty': '.', 'house': 'h', 'rock': 'r' };
 const REV_MAP: Record<string, Cell> = Object.fromEntries(Object.entries(TILE_MAP).map(x => x.reverse()));
 
+export const GRID_SIZE = { min: 1, max: 100 };
 
-export function loadLevelFromString(hash: string): { levelName: string, towerAmount: number, towerShapeNumber: number, grid: Cell[][] } {
-    const [levelNameStr, colsStr, towerAmountStr, towerShapeNumberStr, gridString] = hash.split('_');
+
+export function loadLevelFromString(levelStr: string): { levelName: string, towerAmount: number, towerShapeNumber: number, grid: Cell[][] } {
+    const [levelNameStr, colsStr, towerAmountStr, towerShapeNumberStr, gridString] = levelStr.split('_');
 
     const grid: Cell[][] = [];
 
-    const cols = parseInt(colsStr);
+    const cols = clamp(parseInt(colsStr), GRID_SIZE.min, GRID_SIZE.max);
     for (let r = 0; r * cols < gridString.length; r++) {
         const rowString = gridString.slice(r * cols, (r + 1) * cols);
-        const row = rowString.split('').map(x => REV_MAP[x]);
+        const row = rowString.split('').map(x => REV_MAP[x] ?? 'empty');
 
         // if the row wasn't long enough, pad it with 'empty's
         while (row.length < cols) row.push('empty');
@@ -57,4 +59,9 @@ export function levelToString(levelName: string, towerAmount: number, towerShape
     }
 
     return [encodeURIComponent(levelName.replaceAll('_', '-')), cols, towerAmount, towerShapeNumber, gridStr].join('_');
+}
+
+
+export function clamp(num: number, min: number, max: number, default_: number = 0) {
+    return Math.min(Math.max(num ?? default_, min), max)
 }

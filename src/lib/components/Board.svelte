@@ -42,72 +42,8 @@
     const cols = $derived(grid[0]?.length ?? 0);
     const towerRadius = $derived(Math.floor(towerShapeNumber));
     const towerShape = $derived((towerShapeNumber - towerRadius) || 1);
-    const energyGrid = $derived(getEnergyGrid());
-    const score = $derived(calcScore());
-    const towerEdges = $derived(getTowerEdges());
 
-
-    function toggleTower(y: number, x: number) {
-        const towerIdx = isTowerAt(y, x);
-        if (grid[y][x] === 'empty' && placedTowers.length < towerAmount && towerIdx === null) {
-            placedTowers.push([y, x]);
-        }
-        else if (towerIdx !== null) {
-            placedTowers.splice(towerIdx, 1);
-        }
-    }
-
-    function isTowerAt(y: number, x: number): number | null {
-        const idx = placedTowers.findIndex(([py, px]) => py === y && px === x);
-        return idx === -1 ? null : idx
-    }
-
-    function clearTowers(backTo: GridCoord[]) {
-        for (const t of placedTowers.toReversed()) toggleTower(...t);
-        for (const b of backTo) toggleTower(...b);
-    }
-
-
-    function getTowerRangeCells(ty: number, tx: number): GridCoord[] {
-        const cells: GridCoord[] = [];
-
-        // Loop through the bounding box of the max possible radius
-        for (let dy = -towerRadius; dy <= towerRadius; dy++) {
-            for (let dx = -towerRadius; dx <= towerRadius; dx++) {
-                if (isInTowerRange(dy, dx) && !areaHasAnyRocks(ty, tx, ty+dy, tx+dx)) {
-                    cells.push([dy, dx]);
-                }
-            }
-        }
-        return cells;
-
-        function isInTowerRange(dy: number, dx: number): boolean {
-            // equation is |y/s|^(p / (1 - p))  +  |x/s|^(p / (1 - p))  <=  1
-            // where s is scale and p is shape [0, 1]
-            dy = Math.abs(dy);
-            dx = Math.abs(dx);
-            const exponent = towerShape / (1 - towerShape);
-
-            if (exponent === Infinity && dy <= towerRadius && dx <= towerRadius) return true
-
-            return (dy / towerRadius)**exponent
-                 + (dx / towerRadius)**exponent <= 1.1
-        }
-
-        function areaHasAnyRocks(y1: number, x1: number, y2: number, x2: number): boolean {
-            const [minY, maxY] = [Math.min(y1, y2), Math.max(y1, y2)];
-            const [minX, maxX] = [Math.min(x1, x2), Math.max(x1, x2)];
-
-            for (let y = minY; y <= maxY; y++) {
-                for (let x = minX; x <= maxX; x++) {
-                    if (grid[y]?.[x] === 'rock') return true;
-                }
-            }
-            return false;
-        }
-    }
-
-    function getEnergyGrid(): number[][] {
+    const energyGrid = $derived.by(() => {
         const energyGrid = Array.from({ length: rows }, () => Array.from({ length: cols }, () => 0));
 
         // 1. mark cells in tower range cells with negative values
@@ -136,12 +72,10 @@
         }
 
         return energyGrid;
-    }
+    });
 
-
-    function calcScore(): number | null {
-        const houseScore = 1;
-
+    const houseScore = 1;
+    const score = $derived.by(() => {
         let score = 0;
         for (let y = 0; y < rows; y++) {
             for (let x = 0; x < cols; x++) {
@@ -152,6 +86,74 @@
             }
         }
         return score;
+    });
+
+    const towerEdges = $derived(getTowerEdges());
+
+
+    function toggleTower(y: number, x: number) {
+        const towerIdx = isTowerAt(y, x);
+        if (grid[y][x] === 'empty' && placedTowers.length < towerAmount && towerIdx === null) {
+            placedTowers.push([y, x]);
+        }
+        else if (towerIdx !== null) {
+            placedTowers.splice(towerIdx, 1);
+        }
+    }
+
+    function isTowerAt(y: number, x: number): number | null {
+        const idx = placedTowers.findIndex(([py, px]) => py === y && px === x);
+        return idx === -1 ? null : idx
+    }
+
+    function clearTowers(backTo: GridCoord[]) {
+        for (const t of placedTowers.toReversed()) toggleTower(...t);
+        for (const b of backTo) toggleTower(...b);
+    }
+
+
+
+    function getTowerRangeCells(ty: number, tx: number): GridCoord[] {
+        const cells: GridCoord[] = [];
+
+        const quadrants = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+        for (const [signY, signX] of quadrants) {
+            let maxDx = towerRadius;
+
+            for (let absY = 0; absY <= towerRadius; absY++) {
+                const dy = absY * signY;
+
+                for (let absX = 0; absX <= maxDx; absX++) {
+                    const dx = absX * signX;
+
+                    // if it hits a rock, it blocks this row and all subsequent rows in this quadrant
+                    if (grid[ty + dy]?.[tx + dx] === 'rock') {
+                        maxDx = absX - 1;
+                        break;
+                    }
+
+                    const duplicateOnAxis = (dy === 0 || dx === 0) && signX * signY === 1;
+                    if (isInTowerRange(dy, dx) && !duplicateOnAxis) {
+                        cells.push([dy, dx]);
+                    }
+                }
+            }
+        }
+
+        return cells;
+
+        function isInTowerRange(dy: number, dx: number): boolean {
+            // equation is |y/s|^(p / (1 - p))  +  |x/s|^(p / (1 - p))  <=  1
+            // where s is scale and p is shape [0, 1]
+            dy = Math.abs(dy);
+            dx = Math.abs(dx);
+            const exponent = towerShape / (1 - towerShape);
+
+            if (exponent === Infinity && dy <= towerRadius && dx <= towerRadius) return true
+
+            return (dy / towerRadius)**exponent
+                 + (dx / towerRadius)**exponent <= 1.1
+        }
     }
 
 

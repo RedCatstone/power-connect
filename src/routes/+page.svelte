@@ -2,29 +2,28 @@
     import { replaceState } from "$app/navigation";
     import Board from "$lib/components/Board.svelte";
     import type { Cell } from "$lib/components/Boardcell.svelte";
-    import { generateGrid, levelToString, loadLevelFromString } from "$lib/generateGrid";
+    import { clamp, generateGrid, GRID_SIZE, levelToString, loadLevelFromString } from "$lib/generateGrid";
     import { onMount } from "svelte";
 
-    const MAX_SIZE = 100;
 
     let colsInput = $state(15);
-    const cols = $derived(Math.floor(Math.min(Math.max(colsInput || 1, 1), MAX_SIZE)));
+    const cols = $derived(Math.floor(clamp(colsInput, GRID_SIZE.min, GRID_SIZE.max, 15)));
     let rowsInput = $state(15);
-    const rows = $derived(Math.floor(Math.min(Math.max(rowsInput || 1, 1), MAX_SIZE)));
+    const rows = $derived(Math.floor(clamp(rowsInput, GRID_SIZE.min, GRID_SIZE.max, 15)));
     let towerAmountInput = $state(5);
-    const towerAmount = $derived(Math.floor(Math.min(Math.max(towerAmountInput || 5, 1), MAX_SIZE)));
+    const towerAmount = $derived(Math.floor(clamp(towerAmountInput, 1, GRID_SIZE.max, 5)));
     let towerShapeNumberInput = $state(2.8);
-    const towerShapeNumber = $derived(Math.max(towerShapeNumberInput || 2.8, 1));
+    const towerShapeNumber = $derived(clamp(towerShapeNumberInput, 1, GRID_SIZE.max, 2.8));
 
     const edgeLoop = null;
-    let levelName = $state("This is definitely a level.");
+    let levelName = $state("Randomly Generated Level");
 
 
-    const giganticGrid = $state(generateGrid(MAX_SIZE, MAX_SIZE));
+    const giganticGrid = $state(generateGrid(GRID_SIZE.max, GRID_SIZE.max));
     const gridView = $derived(
         giganticGrid
-            .slice(Math.floor((MAX_SIZE - rows) / 2), Math.floor((MAX_SIZE - rows) / 2) + rows)
-            .map(row => row.slice(Math.floor((MAX_SIZE - cols) / 2), Math.floor((MAX_SIZE - cols) / 2) + cols))
+            .slice(Math.floor((GRID_SIZE.max - rows) / 2), Math.floor((GRID_SIZE.max - rows) / 2) + rows)
+            .map(row => row.slice(Math.floor((GRID_SIZE.max - cols) / 2), Math.floor((GRID_SIZE.max - cols) / 2) + cols))
     );
 
 
@@ -60,12 +59,12 @@
         rowsInput = newGrid.length;
         colsInput = newGrid[0]?.length ?? 0;
 
-        const startY = Math.floor((MAX_SIZE - rows) / 2);
-        const startX = Math.floor((MAX_SIZE - cols) / 2);
+        const startY = Math.floor((GRID_SIZE.max - rows) / 2);
+        const startX = Math.floor((GRID_SIZE.max - cols) / 2);
 
         // 3. Single-pass copy: copy newGrid cells into the center, and wipe everything else to 'empty'
-        for (let y = 0; y < MAX_SIZE; y++) {
-            for (let x = 0; x < MAX_SIZE; x++) {
+        for (let y = 0; y < GRID_SIZE.max; y++) {
+            for (let x = 0; x < GRID_SIZE.max; x++) {
                 const relY = y - startY;
                 const relX = x - startX;
 
