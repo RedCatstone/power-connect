@@ -3,8 +3,8 @@
     import Boardcell, { type Cell } from "./Boardcell.svelte";
     /* eslint-disable svelte/require-each-key */
 
-    const { grid, towerAmount, towerShapeNumber, edgeLoop, }:
-        { grid: Cell[][], towerAmount: number, towerShapeNumber: number, edgeLoop: boolean | null } = $props();
+    const { grid, towerAmount, towerShapeNumber, enableTowerEdges, }:
+        { grid: Cell[][], towerAmount: number, towerShapeNumber: number, enableTowerEdges: boolean } = $props();
 
     type GridCoord = [number, number];
 
@@ -158,11 +158,6 @@
 
 
     function getTowerEdges(): { y1: number, x1: number, y2: number, x2: number }[] {
-        if (edgeLoop) return placedTowers.map(([y1, x1], i) => {
-            const [y2, x2] = placedTowers[(i + 1) % placedTowers.length];
-            return { y1, y2, x1, x2 }
-        });
-
         // eslint-disable-next-line svelte/prefer-svelte-reactivity
         const connected = new Set([0]);
         const edges = [];
@@ -301,13 +296,17 @@
             {/if}
 
             <!-- Copper Line -->
-            {#if edgeLoop != null}
+            {#if enableTowerEdges}
                 {#each towerEdges as edge}
-                    <g transform="translate(0.5, 0.5)">
-                        <line class="copper-line" x1={edge.x1} x2={edge.x2} y1={edge.y1} y2={edge.y2}
-                            class:unreachable={false}
-                         />
-                    </g>
+                    {@const tower1Power = energyGrid[edge.y1][edge.x1]}
+                    {@const tower2Power = energyGrid[edge.y2][edge.x2]}
+                    <!-- {#if tower1Power > 0 || tower2Power > 0} -->
+                        <g transform="translate(0.5, 0.5)">
+                            <line class="copper-line" x1={edge.x1} x2={edge.x2} y1={edge.y1} y2={edge.y2}
+                                class:unreachable={tower1Power !== tower2Power}
+                            />
+                        </g>
+                    <!-- {/if} -->
                 {/each}
             {/if}
         </svg>
@@ -354,9 +353,9 @@
     }
 
     .tower-range {
-        stroke: var(--success);
+        stroke: var(--energy);
         stroke-width: 0.1;
-        fill: none;  /* rgb(from var(--success) r g b / 0) */
+        fill: none;  /* rgb(from var(--energy) r g b / 0) */
         stroke-linejoin: round;
         stroke-linecap: round;
     }
@@ -368,7 +367,7 @@
         stroke-linecap: round;
 
         &.unreachable {
-            /* stroke: var(--danger); */
+            /* stroke: var(--bad); */
             stroke-dasharray: 0.3 0.4;
         }
     }

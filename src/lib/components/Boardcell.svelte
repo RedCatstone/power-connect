@@ -21,12 +21,12 @@
 <style>
     .cell {
         position: relative;
-        outline: 1px solid var(--paper);
+        outline: 1px solid var(--grid-line);
         margin: 0.5px; /* so the outline is 1px thick everywhere */
         cursor: pointer;
 
-        &.any-energy { background: rgb(from var(--success) r g b / 0.3) }
-        &.unreachable { background: rgb(from var(--danger) r g b / 0.3) }
+        &.any-energy { background: rgb(from var(--energy) r g b / 0.3) }
+        &.unreachable { background: rgb(from var(--bad) r g b / 0.3) }
 
         &:focus-visible {
             outline: 3px solid var(--energy);
@@ -39,11 +39,13 @@
         &::after {
             content: '';
             position: absolute;
-            inset: 15%;
-            border: 2px solid gray;
+            inset: 18%;
+            border: 2px solid var(--paper-text);
+            border-radius: 10%;
+            transition: all 100ms ease;
         }
-        &.any-energy::after { background: var(--success) }
-        &.more-energy::after { background: var(--danger) }
+        &.any-energy::after { background: var(--good); border-color: var(--good) }
+        &.more-energy::after { background: var(--bad); border-color: var(--bad) }
     }
 
     .tower::after {
@@ -59,7 +61,7 @@
             content: '';
             position: absolute;
             inset: 0;
-            background: darkgoldenrod;
+            background: var(--rock);
         }
     }
 </style>

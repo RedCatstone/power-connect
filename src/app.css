@@ -1,19 +1,25 @@
 :root {
-  --bg: #22124e;       /* app background — blueprint navy */
-  --bg-soft: #56207a;  /* panels / cards */
-  --line: #3a6088;      /* borders, grid lines */
-  --paper: #f2ecdd;     /* primary text — warm off-white */
-  --paper-dim: #9fb6cc; /* secondary text */
-  --energy: #2aa8da;    /* accent — links, focus, active states */
+  --bg: #20412d;
+
+
+  --paper-text: #f2ecdd;
+  --paper-text-dim: #9fb6cc;
+  --rock: #463e37;
+  --energy: #2aa8da;
+  --energy-trans: rgb(from var(--energy) r g b / 0.5);
   --energy-darker: #176370;
-  --success: #6fbf8b;   /* scored / connected */
-  --danger: #e2645a;    /* burned / destroyed / penalty */
+
+
+  --grid-line: #62768b;
+  --good: #48d16b;
+  --good-trans: rgb(from var(--good) r g b / 0.6);
+  --bad: #e73535;
   --radius: 8px;
 }
 
 body {
   background: var(--bg);
-  color: var(--paper);
+  color: var(--paper-text);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   line-height: 1.5;
   font-size: clamp(0.7rem, 2vmin, 1.3rem);
@@ -30,13 +36,13 @@ h1, h2, h3 { text-align: center; }
 
 button:not(.invis) {
   font: inherit;
-  background: var(--paper);
+  background: var(--paper-text);
   border: 1px solid black;
   margin: 3px;
   cursor: pointer;
 
   &:hover { background: var(--energy) }
-  &:active { background: var(--danger); }
+  &:active { background: var(--bad); }
   &:focus-visible {
     outline: 2px solid var(--energy);
     outline-offset: 1px;
@@ -51,17 +57,15 @@ button.invis {
   padding: 0;
 }
 
-input {
+
+label {
+  margin: 0px 0.3vw;
+}
+input[type="number"] {
   font-size: inherit;
   width: clamp(25px, 7vw, 60px);
 }
 
-.surface {
-  background: var(--bg-soft);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-}
-
-.text-dim { color: var(--paper-dim); }
-.text-success { color: var(--success); }
-.text-danger { color: var(--danger); }
+.text-dim { color: var(--paper-text-dim); }
+.text-success { color: var(--good); }
+.text-danger { color: var(--bad); }

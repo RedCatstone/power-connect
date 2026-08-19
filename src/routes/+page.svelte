@@ -14,8 +14,8 @@
     const towerAmount = $derived(Math.floor(clamp(towerAmountInput, 1, GRID_SIZE.max, 5)));
     let towerShapeNumberInput = $state(2.8);
     const towerShapeNumber = $derived(clamp(towerShapeNumberInput, 1, GRID_SIZE.max, 2.8));
+    let enableTowerEdges = $state(false);
 
-    const edgeLoop = null;
     let levelName = $state("Randomly Generated Level");
 
 
@@ -91,7 +91,7 @@
 
 <div class="page">
     <span>{levelName}</span>
-    <Board grid={gridView} {towerAmount} {towerShapeNumber} {edgeLoop} />
+    <Board grid={gridView} {towerAmount} {towerShapeNumber} {enableTowerEdges} />
     <div class="bottom">
         <button onclick={newGrid}>New Grid</button>
         <button onclick={shareLevel}>Share Board</button>
@@ -99,6 +99,7 @@
         <label>Rows        <input type="number" onfocusout={updateInputs} bind:value={rowsInput}></label>
         <label>Towers      <input type="number" onfocusout={updateInputs} bind:value={towerAmountInput}></label>
         <label>Tower Shape <input type="number" onfocusout={updateInputs} bind:value={towerShapeNumberInput}></label>
+        <!-- <label><input type="checkbox" onfocusout={updateInputs} bind:checked={enableTowerEdges}> Tower Edges</label> -->
     </div>
 </div>
 
@@ -119,6 +120,6 @@
         align-items: center;
         justify-content: center;
         padding: 10px;
-        border-top: 1px solid var(--paper);
+        border-top: 1px solid var(--paper-text);
     }
 </style>
